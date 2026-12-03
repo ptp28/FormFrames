@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Accordion,
   AccordionHeader,
@@ -23,14 +23,37 @@ import {
   TagGroup,
   ToggleButton,
   Tooltip,
+  ToolbarButton,
+  Toolbar,
+  ToolbarDivider,
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
-import { DismissRegular, PauseRegular, PlayRegular, StarFilled, StarRegular } from '@fluentui/react-icons';
+import {
+  ArrowRotateClockwiseRegular,
+  CubeRegular,
+  DismissRegular,
+  ImageRegular,
+  PauseRegular,
+  PlayRegular,
+  StarFilled,
+  StarRegular,
+} from '@fluentui/react-icons';
 import { AnimatedFigure } from '../anim/Figure';
+import type { CameraPreset } from '../anim/Viewer3D';
 import type { Exercise } from '../data/exercises';
 import { EquipmentBadge, SectionBadge } from './badges';
 import { useMediaQuery } from '../hooks';
+
+const Viewer3D = lazy(() => import('../anim/Viewer3D'));
+
+const PRESETS: { value: CameraPreset; label: string }[] = [
+  { value: 'angle', label: 'Angle' },
+  { value: 'front', label: 'Front' },
+  { value: 'side', label: 'Side' },
+  { value: 'back', label: 'Back' },
+  { value: 'top', label: 'Top' },
+];
 
 const useStyles = makeStyles({
   body: {
@@ -51,7 +74,16 @@ const useStyles = makeStyles({
     background: `radial-gradient(circle at 50% 35%, ${tokens.colorNeutralBackground1} 0%, ${tokens.colorNeutralBackground3} 100%)`,
     border: `1px solid ${tokens.colorNeutralStroke2}`,
     overflow: 'hidden',
+    position: 'relative',
   },
+  hint: {
+    position: 'absolute',
+    left: tokens.spacingHorizontalM,
+    bottom: tokens.spacingVerticalS,
+    color: tokens.colorNeutralForeground3,
+    pointerEvents: 'none',
+  },
+  viewbar: { flexWrap: 'wrap', padding: 0, rowGap: tokens.spacingVerticalXS },
   controls: { display: 'flex', alignItems: 'flex-end', gap: tokens.spacingHorizontalL, flexWrap: 'wrap' },
   slider: { flexGrow: 1, minWidth: '160px' },
   badges: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalXS },
@@ -80,11 +112,22 @@ export function ExerciseDrawer({
   const [variant, setVariant] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
+  const [mode, setMode] = useState<'3d' | '2d'>('3d');
+  const [preset, setPreset] = useState<CameraPreset>('angle');
+  const [presetNonce, setPresetNonce] = useState(0);
+  const [autoRotate, setAutoRotate] = useState(false);
 
   useEffect(() => {
     setVariant(0);
     setPlaying(true);
+    setPreset('angle');
   }, [exercise?.id]);
+
+  const pickPreset = (p: CameraPreset) => {
+    setPreset(p);
+    setPresetNonce((n) => n + 1);
+    setAutoRotate(false);
+  };
 
   return (
     <OverlayDrawer
@@ -136,14 +179,69 @@ export function ExerciseDrawer({
             )}
 
             <div className={s.stage}>
-              <AnimatedFigure
-                key={`${exercise.id}-${variant}`}
-                anim={exercise.variants[variant].anim}
-                playing={playing}
-                speed={speed}
-                title={`${exercise.name} (${exercise.variants[variant].label}) animation`}
-              />
+              {mode === '3d' ? (
+                <Suspense
+                  fallback={<AnimatedFigure anim={exercise.variants[variant].anim} playing={playing} speed={speed} title="Loading 3D view" />}
+                >
+                  <Viewer3D
+                    key={exercise.id}
+                    anim={exercise.variants[variant].anim}
+                    playing={playing}
+                    speed={speed}
+                    preset={preset}
+                    presetNonce={presetNonce}
+                    autoRotate={autoRotate}
+                    title={`${exercise.name} (${exercise.variants[variant].label}) 3D animation`}
+                  />
+                  <Caption1 className={s.hint}>Drag to rotate · scroll or pinch to zoom</Caption1>
+                </Suspense>
+              ) : (
+                <AnimatedFigure
+                  key={`${exercise.id}-${variant}`}
+                  anim={exercise.variants[variant].anim}
+                  playing={playing}
+                  speed={speed}
+                  title={`${exercise.name} (${exercise.variants[variant].label}) animation`}
+                />
+              )}
             </div>
+
+            <Toolbar aria-label="View" size="small" className={s.viewbar}>
+              <ToolbarButton
+                aria-label={mode === '3d' ? 'Showing 3D. Switch to flat 2D view' : 'Showing 2D. Switch to rotatable 3D view'}
+                appearance="subtle"
+                icon={mode === '3d' ? <CubeRegular /> : <ImageRegular />}
+                onClick={() => setMode((m) => (m === '3d' ? '2d' : '3d'))}
+              >
+                {mode === '3d' ? '3D' : '2D'}
+              </ToolbarButton>
+              {mode === '3d' && (
+                <>
+                  <ToolbarDivider />
+                  {PRESETS.map((p) => (
+                    <ToolbarButton
+                      key={p.value}
+                      appearance={preset === p.value ? 'primary' : 'subtle'}
+                      aria-pressed={preset === p.value}
+                      onClick={() => pickPreset(p.value)}
+                    >
+                      {p.label}
+                    </ToolbarButton>
+                  ))}
+                  <ToolbarDivider />
+                  <Tooltip content="Slowly orbit around the figure" relationship="description">
+                    <ToolbarButton
+                      appearance={autoRotate ? 'primary' : 'subtle'}
+                      aria-pressed={autoRotate}
+                      icon={<ArrowRotateClockwiseRegular />}
+                      onClick={() => setAutoRotate((a) => !a)}
+                    >
+                      Auto-rotate
+                    </ToolbarButton>
+                  </Tooltip>
+                </>
+              )}
+            </Toolbar>
 
             <div className={s.controls}>
               <Button

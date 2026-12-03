@@ -7,6 +7,10 @@ import {
   cable,
   db,
   dbEnd,
+  dot,
+  handle,
+  hexBar,
+  jumpRope as ropeShape,
   kb,
   knob,
   ln,
@@ -14,13 +18,17 @@ import {
   plateEdge,
   post,
   pulley,
+  roller,
   sidePad,
   stack,
+  wheel,
 } from './kit';
 
 const fk = (a: number, b: number, s?: number, s2?: number): FK => ({ a, b, s, s2 });
 const ik = (x: number, y: number, bend?: number): IK => ({ x, y, bend });
 const F = (pose: Pose, d: number, h = 0): Frame => ({ pose, d, h });
+/** Add 3D form detail to a limb: depth of the hand/foot (z) and elbow/knee swivel (sw, + = away from the body). */
+const d3 = <L extends FK | IK>(l: L, extra: Partial<L>): L => ({ ...l, ...extra });
 
 // Common stances
 const STAND_SIDE = { hip: [118, 108] as [number, number], t: 0, lN: ik(120, 183) };
@@ -58,8 +66,8 @@ export const seatedRow: Anim = {
   view: 'side',
   hi: ['upperBack', 'lats', 'biceps', 'delts'],
   frames: [
-    F({ hip: [100, 140], t: 7, aN: ik(156, 102), lN: ik(160, 168), p: { w: 0 } }, 0.9, 0.15),
-    F({ hip: [100, 140], t: -5, aN: ik(108, 108), lN: ik(160, 168), p: { w: 1 } }, 1.0, 0.35),
+    F({ hip: [100, 140], t: 7, aN: d3(ik(156, 102), { z: -9 }), lN: ik(160, 168), p: { w: 0 } }, 0.9, 0.15),
+    F({ hip: [100, 140], t: -5, aN: d3(ik(108, 108), { z: -9 }), lN: ik(160, 168), p: { w: 1 } }, 1.0, 0.35),
   ],
   back: (s) => (
     <g>
@@ -73,7 +81,7 @@ export const seatedRow: Anim = {
   ),
   front: (s) => (
     <g>
-      {ln(add(s.haN, pt(0, -6)), add(s.haN, pt(0, 6)), 4)}
+      {handle(add(s.haN, pt(0, -6)), add(s.haN, pt(0, 6)), 4, 14)}
     </g>
   ),
 };
@@ -92,14 +100,14 @@ export const rowErg: Anim = {
       {ln(pt(28, 166), pt(196, 166), 5)}
       {post(36, 166, 188, 4)}
       {post(188, 166, 188, 4)}
-      <circle cx={206} cy={146} r={20} fill="var(--eq2)" stroke="var(--eq)" strokeWidth={3} />
-      <circle cx={206} cy={146} r={4} fill="var(--eq)" />
+      {wheel(pt(206, 146), 20, 3)}
+      {dot(pt(206, 146), 4)}
       {ln(pt(176, 150), pt(176, 170), 4)}
       {box(s.hip.x - 13, 157, 26, 6, 2)}
       {cable(s.haN, pt(192, 136))}
     </g>
   ),
-  front: (s) => ln(add(s.haN, pt(0, -5)), add(s.haN, pt(0, 5)), 4),
+  front: (s) => handle(add(s.haN, pt(0, -5)), add(s.haN, pt(0, 5)), 4, 44),
 };
 
 export const crossPulldown: Anim = {
@@ -242,7 +250,7 @@ export const curlMachine: Anim = {
   front: (s) => (
     <g>
       {ln(s.elN, s.haN, 3)}
-      <circle cx={s.elN.x} cy={s.elN.y} r={3} fill="var(--eq2)" stroke="var(--eq)" strokeWidth={1.5} />
+      {roller(s.elN, 3, 8)}
       {knob(s.haN, 3.6)}
     </g>
   ),
@@ -253,7 +261,7 @@ export const curlMachine: Anim = {
 const press = (front: Anim['front'], back?: Anim['back']): Anim => ({
   view: 'front',
   hi: ['delts', 'triceps'],
-  frames: [F({ ...STAND_FRONT, aN: fk(98, 4) }, 0.9, 0.2), F({ ...STAND_FRONT, aN: fk(18, 4) }, 0.8, 0.3)],
+  frames: [F({ ...STAND_FRONT, aN: fk(98, 4, 0.92) }, 0.9, 0.2), F({ ...STAND_FRONT, aN: fk(18, 4, 0.97) }, 0.8, 0.3)],
   front,
   back,
 });
@@ -286,7 +294,8 @@ export const pressCable = press(
 export const lateralDumbbell: Anim = {
   view: 'front',
   hi: ['delts'],
-  frames: [F({ ...STAND_FRONT, aN: fk(170, 174) }, 0.9, 0.2), F({ ...STAND_FRONT, aN: fk(88, 92) }, 0.9, 0.35)],
+  // Raised in the scapular plane (a little forward), elbows soft and leading the hands.
+  frames: [F({ ...STAND_FRONT, aN: fk(170, 178, 0.97, 0.97) }, 0.9, 0.2), F({ ...STAND_FRONT, aN: fk(82, 106, 0.94, 0.94) }, 0.9, 0.35)],
   front: (s) => (
     <g>
       {dbEnd(s.haN)}
@@ -355,12 +364,14 @@ export const facePull: Anim = {
 
 /* ============================== CHEST ============================== */
 
+/** Hands a little wider than the shoulders, elbows at about 45° from the body. */
+const PUSH = { z: 5, sw: 45 };
 export const pushUp: Anim = {
   view: 'side',
   hi: ['chest', 'triceps', 'delts'],
   frames: [
-    F({ hip: [104.7, 150.9], t: 66.4, aN: ik(150, 182), lN: ik(36, 179), f: 150 }, 0.8, 0.15),
-    F({ hip: [110.6, 173], t: 83.9, aN: ik(150, 182), lN: ik(36, 179), f: 150 }, 0.8, 0.15),
+    F({ hip: [104.7, 150.9], t: 66.4, aN: d3(ik(150, 182), PUSH), lN: d3(ik(36, 179), { z: -2 }), f: 150 }, 0.8, 0.15),
+    F({ hip: [110.6, 173], t: 83.9, aN: d3(ik(150, 182), PUSH), lN: d3(ik(36, 179), { z: -2 }), f: 150 }, 0.8, 0.15),
   ],
 };
 
@@ -368,8 +379,8 @@ export const chestPress: Anim = {
   view: 'side',
   hi: ['chest', 'triceps', 'delts'],
   frames: [
-    F({ hip: [80, 142], t: -8, aN: ik(102, 98), lN: fk(97, 176), p: { w: 0 } }, 0.9, 0.2),
-    F({ hip: [80, 142], t: -8, aN: ik(126, 96), lN: fk(97, 176), p: { w: 1 } }, 0.9, 0.3),
+    F({ hip: [80, 142], t: -8, aN: d3(ik(102, 98), { z: 4, sw: 45 }), lN: fk(97, 176), p: { w: 0 } }, 0.9, 0.2),
+    F({ hip: [80, 142], t: -8, aN: d3(ik(126, 96), { z: 4, sw: 45 }), lN: fk(97, 176), p: { w: 1 } }, 0.9, 0.3),
   ],
   back: (s) => (
     <g>
@@ -392,8 +403,8 @@ export const inclinePress: Anim = {
   view: 'side',
   hi: ['chest', 'delts', 'triceps'],
   frames: [
-    F({ hip: [130, 140], t: -55, aN: ik(99, 60), lN: ik(172, 183) }, 0.9, 0.2),
-    F({ hip: [130, 140], t: -55, aN: ik(97, 95), lN: ik(172, 183) }, 0.8, 0.15),
+    F({ hip: [130, 140], t: -55, aN: d3(ik(99, 60), { z: 9, sw: 50 }), lN: d3(ik(172, 183), { z: 8 }) }, 0.9, 0.2),
+    F({ hip: [130, 140], t: -55, aN: d3(ik(97, 95), { z: 9, sw: 50 }), lN: d3(ik(172, 183), { z: 8 }) }, 0.8, 0.15),
   ],
   back: () => (
     <g>
@@ -412,8 +423,8 @@ export const declinePress: Anim = {
   view: 'side',
   hi: ['chest', 'triceps'],
   frames: [
-    F({ hip: [140, 118], t: -110, aN: ik(99, 82), lN: fk(108, 180) }, 0.9, 0.2),
-    F({ hip: [140, 118], t: -110, aN: ik(103, 118), lN: fk(108, 180) }, 0.8, 0.15),
+    F({ hip: [140, 118], t: -110, aN: d3(ik(99, 82), { z: 9, sw: 50 }), lN: fk(108, 180) }, 0.9, 0.2),
+    F({ hip: [140, 118], t: -110, aN: d3(ik(103, 118), { z: 9, sw: 50 }), lN: fk(108, 180) }, 0.8, 0.15),
   ],
   back: () => (
     <g>
@@ -425,7 +436,7 @@ export const declinePress: Anim = {
   ),
   front: (s) => (
     <g>
-      <circle cx={186} cy={160} r={6} fill="var(--eq2)" stroke="var(--eq)" strokeWidth={2} />
+      {roller(pt(186, 160), 6, 26)}
       {bbEnd(s.haN, 13)}
     </g>
   ),
@@ -486,8 +497,8 @@ export const dips: Anim = {
   view: 'side',
   hi: ['triceps', 'chest'],
   frames: [
-    F({ hip: [112.7, 103.3], t: 10, aN: ik(120, 108), lN: fk(172, 215) }, 0.8, 0.2),
-    F({ hip: [109, 131.6], t: 18, aN: ik(120, 108), lN: fk(172, 215) }, 0.9, 0.15),
+    F({ hip: [112.7, 103.3], t: 10, aN: d3(ik(120, 108), { z: 6, sw: 15 }), lN: fk(172, 215) }, 0.8, 0.2),
+    F({ hip: [109, 131.6], t: 18, aN: d3(ik(120, 108), { z: 6, sw: 15 }), lN: fk(172, 215) }, 0.9, 0.15),
   ],
   back: () => (
     <g>
@@ -514,19 +525,21 @@ export const pushDown: Anim = {
   front: (s) => (
     <g>
       {cable(pt(188, 22), s.haN)}
-      {ln(add(s.haN, pt(-7, 0)), add(s.haN, pt(7, 0)), 3.5)}
+      {handle(add(s.haN, pt(-7, 0)), add(s.haN, pt(7, 0)), 3.5, 36)}
     </g>
   ),
 };
 
 /* ============================== LEGS ============================== */
 
+/** Feet a little wider than the hips, knees pushed out over the toes. */
+const SQ = { z: 7, sw: 20 };
 export const squat: Anim = {
   view: 'side',
   hi: ['quads', 'glutes'],
   frames: [
-    F({ hip: [118, 108], t: 3, aN: fk(90, 90), lN: ik(120, 183) }, 1.0, 0.2),
-    F({ hip: [92, 148], t: 38, aN: fk(80, 80), lN: ik(120, 183) }, 0.9, 0.2),
+    F({ hip: [118, 108], t: 3, aN: fk(90, 90), lN: d3(ik(120, 183), SQ) }, 1.0, 0.2),
+    F({ hip: [92, 148], t: 38, aN: fk(80, 80), lN: d3(ik(120, 183), SQ) }, 0.9, 0.2),
   ],
 };
 
@@ -594,7 +607,7 @@ export const legCurl: Anim = {
       <g>
         {pad(pt(102, 125), pt(128, 125), 8)}
         {ln(s.knN, r, 3.5)}
-        <circle cx={r.x} cy={r.y} r={6.5} fill="var(--eq2)" stroke="var(--eq)" strokeWidth={2} />
+        {roller(r, 6.5, 26)}
       </g>
     );
   },
@@ -619,7 +632,7 @@ export const legExtension: Anim = {
     return (
       <g>
         {ln(s.knN, r, 3.5)}
-        <circle cx={r.x} cy={r.y} r={6.5} fill="var(--eq2)" stroke="var(--eq)" strokeWidth={2} />
+        {roller(r, 6.5, 26)}
       </g>
     );
   },
@@ -793,23 +806,7 @@ export const latPulldownSingle: Anim = {
 /* ------------------------------ Shrug variants ------------------------------ */
 
 export const shrugsBarbell: Anim = { ...shrugs, front: (s) => bbFront(s.haF, s.haN, 30) };
-export const shrugsTrapBar: Anim = {
-  ...shrugs,
-  front: (s) => {
-    const a = add(s.haF, pt(-8, 0));
-    const b = add(s.haN, pt(8, 0));
-    const pts = [a, add(s.haF, pt(-2, -6)), add(s.haN, pt(2, -6)), b, add(s.haN, pt(2, 6)), add(s.haF, pt(-2, 6))];
-    return (
-      <g>
-        <polygon points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="var(--eq)" strokeWidth={2.5} />
-        {ln(add(a, pt(-22, 0)), a, 3)}
-        {ln(b, add(b, pt(22, 0)), 3)}
-        <rect x={a.x - 20} y={a.y - 12} width={6} height={24} rx={2} fill="var(--eq)" />
-        <rect x={b.x + 14} y={b.y - 12} width={6} height={24} rx={2} fill="var(--eq)" />
-      </g>
-    );
-  },
-};
+export const shrugsTrapBar: Anim = { ...shrugs, front: (s) => hexBar(s.haF, s.haN) };
 export const shrugsMachine: Anim = {
   ...shrugs,
   back: () => (
@@ -925,7 +922,7 @@ export const concentrationCurl: Anim = {
 export const pressMachine: Anim = {
   view: 'front',
   hi: ['delts', 'triceps'],
-  frames: [F({ ...SEAT_FRONT, aN: fk(98, 4) }, 0.9, 0.2), F({ ...SEAT_FRONT, aN: fk(18, 4) }, 0.8, 0.3)],
+  frames: [F({ ...SEAT_FRONT, aN: fk(98, 4, 0.92) }, 0.9, 0.2), F({ ...SEAT_FRONT, aN: fk(18, 4, 0.97) }, 0.8, 0.3)],
   back: () => (
     <g>
       {box(104, 70, 32, 68, 6)}
@@ -980,12 +977,13 @@ export const uprightRow: Anim = {
 
 /* ----------------------------- Chest variants ----------------------------- */
 
-const lyingBench = (front: Anim['front'], hi: Anim['hi'] = ['chest', 'triceps', 'delts']): Anim => ({
+/** grip: hand offset from the shoulder across the body; flare: elbow angle out from the torso */
+const lyingBench = (front: Anim['front'], hi: Anim['hi'] = ['chest', 'triceps', 'delts'], grip = 10, flare = 55): Anim => ({
   view: 'side',
   hi,
   frames: [
-    F({ hip: [140, 138], t: -90, aN: ik(94, 85), lN: ik(176, 183) }, 0.9, 0.2),
-    F({ hip: [140, 138], t: -90, aN: ik(98, 124), lN: ik(176, 183) }, 0.9, 0.15),
+    F({ hip: [140, 138], t: -90, aN: d3(ik(94, 85), { z: grip, sw: flare }), lN: d3(ik(176, 183), { z: 8 }) }, 0.9, 0.2),
+    F({ hip: [140, 138], t: -90, aN: d3(ik(98, 124), { z: grip, sw: flare }), lN: d3(ik(176, 183), { z: 8 }) }, 0.9, 0.15),
   ],
   back: () => (
     <g>
@@ -997,8 +995,8 @@ const lyingBench = (front: Anim['front'], hi: Anim['hi'] = ['chest', 'triceps', 
   front,
 });
 export const benchBarbell = lyingBench((s) => bbEnd(s.haN, 13));
-export const benchDumbbell = lyingBench((s) => dbEnd(s.haN, 7));
-export const closeGripBench = lyingBench((s) => bbEnd(s.haN, 13), ['triceps', 'chest']);
+export const benchDumbbell = lyingBench((s) => dbEnd(s.haN, 7), undefined, 6, 45);
+export const closeGripBench = lyingBench((s) => bbEnd(s.haN, 13), ['triceps', 'chest'], 0, 15);
 
 export const inclineDumbbell: Anim = { ...inclinePress, front: (s) => dbEnd(s.haN, 7) };
 export const inclineMachine: Anim = {
@@ -1019,12 +1017,12 @@ export const inclineMachine: Anim = {
     </g>
   ),
 };
-export const declineDumbbell: Anim = { ...declinePress, front: (s) => <g><circle cx={186} cy={160} r={6} fill="var(--eq2)" stroke="var(--eq)" strokeWidth={2} />{dbEnd(s.haN, 7)}</g> };
+export const declineDumbbell: Anim = { ...declinePress, front: (s) => <g>{roller(pt(186, 160), 6, 26)}{dbEnd(s.haN, 7)}</g> };
 export const declineMachine: Anim = {
   ...declinePress,
   front: (s) => (
     <g>
-      <circle cx={186} cy={160} r={6} fill="var(--eq2)" stroke="var(--eq)" strokeWidth={2} />
+      {roller(pt(186, 160), 6, 26)}
       {post(40, 60)}
       {ln(pt(40, 70), s.haN, 3.5)}
       {knob(s.haN, 4)}
@@ -1070,16 +1068,16 @@ export const pushUpKnee: Anim = {
   view: 'side',
   hi: ['chest', 'triceps', 'delts'],
   frames: [
-    F({ hip: [108, 156], t: 62, aN: ik(150, 182), lN: ik(50, 166), f: -60 }, 0.8, 0.15),
-    F({ hip: [112, 172], t: 77, aN: ik(150, 182), lN: ik(54, 170), f: -60 }, 0.8, 0.15),
+    F({ hip: [108, 156], t: 62, aN: d3(ik(150, 182), PUSH), lN: ik(50, 166), f: -60 }, 0.8, 0.15),
+    F({ hip: [112, 172], t: 77, aN: d3(ik(150, 182), PUSH), lN: ik(54, 170), f: -60 }, 0.8, 0.15),
   ],
 };
 export const pushUpIncline: Anim = {
   view: 'side',
   hi: ['chest', 'triceps', 'delts'],
   frames: [
-    F({ hip: [88.2, 124.5], t: 40, aN: ik(119, 142), lN: ik(40, 182), f: 140 }, 0.8, 0.15),
-    F({ hip: [107.4, 149.1], t: 64, aN: ik(119, 142), lN: ik(40, 182), f: 140 }, 0.8, 0.15),
+    F({ hip: [88.2, 124.5], t: 40, aN: d3(ik(119, 142), PUSH), lN: ik(40, 182), f: 140 }, 0.8, 0.15),
+    F({ hip: [107.4, 149.1], t: 64, aN: d3(ik(119, 142), PUSH), lN: ik(40, 182), f: 140 }, 0.8, 0.15),
   ],
   back: () => bench(100, 150, 146),
 };
@@ -1087,15 +1085,15 @@ export const pushUpDecline: Anim = {
   view: 'side',
   hi: ['chest', 'delts', 'triceps'],
   frames: [
-    F({ hip: [114, 135.6], t: 80.5, aN: ik(162, 182), lN: ik(40, 145), f: 150 }, 0.8, 0.15),
-    F({ hip: [114.5, 156.5], t: 96.5, aN: ik(166, 182), lN: ik(40, 145), f: 150 }, 0.8, 0.15),
+    F({ hip: [114, 135.6], t: 80.5, aN: d3(ik(162, 182), PUSH), lN: ik(40, 145), f: 150 }, 0.8, 0.15),
+    F({ hip: [114.5, 156.5], t: 96.5, aN: d3(ik(166, 182), PUSH), lN: ik(40, 145), f: 150 }, 0.8, 0.15),
   ],
   back: () => bench(18, 64, 152),
 };
 export const pushUpDiamond: Anim = {
   ...pushUp,
   hi: ['triceps', 'chest'],
-  frames: pushUp.frames.map((f) => ({ ...f, pose: { ...f.pose, aN: ik(142, 182) } })),
+  frames: pushUp.frames.map((f) => ({ ...f, pose: { ...f.pose, aN: d3(ik(142, 182), { z: -11, sw: 12 }) } })),
 };
 
 /* ---------------------------- Triceps variants ---------------------------- */
@@ -1189,8 +1187,8 @@ const barOnBack = (s: { sc: { x: number; y: number }; t: number }) => add(add(s.
 export const squatBarbell: Anim = {
   ...squat,
   frames: [
-    F({ hip: [118, 108], t: 3, aN: backBar(3), lN: ik(120, 183) }, 1.0, 0.2),
-    F({ hip: [92, 148], t: 38, aN: backBar(38), lN: ik(120, 183) }, 0.9, 0.2),
+    F({ hip: [118, 108], t: 3, aN: d3(backBar(3), { s: 0.82 }), lN: d3(ik(120, 183), SQ) }, 1.0, 0.2),
+    F({ hip: [92, 148], t: 38, aN: d3(backBar(38), { s: 0.82 }), lN: d3(ik(120, 183), SQ) }, 0.9, 0.2),
   ],
   front: (s) => bbEnd(barOnBack(s), 11),
 };
@@ -1215,8 +1213,8 @@ export const squatSmith: Anim = {
 };
 const goblet = (t: number): FK => fk(t + 172, t + 12);
 const gobletFrames: Frame[] = [
-  F({ hip: [118, 108], t: 3, aN: goblet(3), lN: ik(120, 183) }, 1.0, 0.2),
-  F({ hip: [98, 150], t: 25, aN: goblet(25), lN: ik(120, 183) }, 0.9, 0.2),
+  F({ hip: [118, 108], t: 3, aN: d3(goblet(3), { sw: -30 }), lN: d3(ik(120, 183), SQ) }, 1.0, 0.2),
+  F({ hip: [98, 150], t: 25, aN: d3(goblet(25), { sw: -30 }), lN: d3(ik(120, 183), SQ) }, 0.9, 0.2),
 ];
 export const squatGobletDb: Anim = { ...squat, frames: gobletFrames, front: (s) => db(add(s.haN, pt(4, -2)), s.t) };
 export const squatGobletKb: Anim = { ...squat, frames: gobletFrames, front: (s) => kb(add(s.haN, pt(4, -4)), 180) };
@@ -1264,7 +1262,7 @@ export const legCurlLying: Anim = {
     return (
       <g>
         {ln(s.knN, r, 3.5)}
-        <circle cx={r.x} cy={r.y} r={6.5} fill="var(--eq2)" stroke="var(--eq)" strokeWidth={2} />
+        {roller(r, 6.5, 26)}
       </g>
     );
   },
@@ -1288,7 +1286,7 @@ export const legCurlStanding: Anim = {
     return (
       <g>
         {ln(s.knN, r, 3.5)}
-        <circle cx={r.x} cy={r.y} r={6.5} fill="var(--eq2)" stroke="var(--eq)" strokeWidth={2} />
+        {roller(r, 6.5, 26)}
       </g>
     );
   },
@@ -1544,8 +1542,8 @@ export const abWheel: Anim = {
   ],
   front: (s) => (
     <g>
-      <circle cx={s.haN.x} cy={178} r={9} fill="var(--eq2)" stroke="var(--eq)" strokeWidth={2.5} />
-      {ln(pt(s.haN.x - 7, 178), pt(s.haN.x + 7, 178), 3)}
+      {wheel(pt(s.haN.x, 178), 9, 2.5)}
+      {handle(pt(s.haN.x - 7, 178), pt(s.haN.x + 7, 178), 3, 34)}
     </g>
   ),
 };
@@ -1602,11 +1600,11 @@ export const bike: Anim = {
       {ln(pt(128, 166), pt(162, 104), 4)}
       {ln(pt(156, 98), pt(168, 98), 4)}
       {box(86, 118, 28, 6, 3)}
-      <circle cx={176} cy={164} r={16} fill="var(--eq2)" stroke="var(--eq)" strokeWidth={3} />
+      {wheel(pt(176, 164), 16, 3)}
       {ln(pt(128, 166), pt(176, 164), 3)}
       {ln(pt(128, 166), pt(120, 186), 4)}
       {ln(pt(176, 164), pt(184, 186), 4)}
-      <circle cx={128} cy={166} r={5} fill="var(--eq)" />
+      {dot(pt(128, 166), 5)}
     </g>
   ),
 };
@@ -1616,16 +1614,13 @@ export const jumpRope: Anim = {
   view: 'front',
   hi: ['calves', 'delts'],
   frames: [F(hop(108, 0), 0.22), F(hop(100, 0.5), 0.22), F(hop(108, 1), 0)],
-  front: (s) => {
-    const cy = 82.5 - 167.5 * Math.cos(2 * Math.PI * (s.p.ph ?? 0));
-    return <path d={`M ${s.haF.x} ${s.haF.y} Q 120 ${cy} ${s.haN.x} ${s.haN.y}`} fill="none" stroke="var(--eq)" strokeWidth={1.8} />;
-  },
+  front: (s) => ropeShape(s.haF, s.haN, s.p.ph ?? 0),
 };
 
 const bStand: Pose = { hip: [118, 108], t: 0, aN: ik(120, 114), lN: ik(120, 183), f: 100 };
-const bSquat: Pose = { hip: [104, 150], t: 60, aN: ik(150, 182), lN: ik(120, 183), f: 100 };
-const bPlank: Pose = { hip: [104.7, 150.9], t: 66.4, aN: ik(150, 182), lN: ik(36, 179), f: 150 };
-const bLow: Pose = { hip: [110.6, 173], t: 83.9, aN: ik(150, 182), lN: ik(36, 179), f: 150 };
+const bSquat: Pose = { hip: [104, 150], t: 60, aN: d3(ik(150, 182), { z: 5 }), lN: ik(120, 183), f: 100 };
+const bPlank: Pose = { hip: [104.7, 150.9], t: 66.4, aN: d3(ik(150, 182), PUSH), lN: ik(36, 179), f: 150 };
+const bLow: Pose = { hip: [110.6, 173], t: 83.9, aN: d3(ik(150, 182), PUSH), lN: ik(36, 179), f: 150 };
 const bJump: Pose = { hip: [118, 96], t: 0, aN: ik(124, -4), lN: ik(120, 170), f: 140 };
 export const burpee: Anim = {
   view: 'side',

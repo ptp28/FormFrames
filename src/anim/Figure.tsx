@@ -34,7 +34,7 @@ function useInView<T extends Element>(ref: React.RefObject<T>) {
 }
 
 /* ---------- rendering ---------- */
-const VAR_STYLE = {
+export const VAR_STYLE = {
   '--fig': tokens.colorBrandBackground,
   '--hi': tokens.colorPaletteRedBackground3,
   '--eq': tokens.colorNeutralForeground3,
