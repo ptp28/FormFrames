@@ -12,9 +12,9 @@ import {
   DrawerHeader,
   DrawerHeaderTitle,
   Field,
-  InfoLabel,
   MessageBar,
   MessageBarBody,
+  MessageBarTitle,
   OverlayDrawer,
   Slider,
   Tab,
@@ -55,6 +55,15 @@ const PRESETS: { value: CameraPreset; label: string }[] = [
   { value: 'top', label: 'Top' },
 ];
 
+/** General guidance shown with every exercise */
+const BEFORE = [
+  'Warm up for about 5 minutes, then do 1 or 2 light sets of the exercise.',
+  'Pick a weight you can move with good form, with 1 to 3 reps left at the end of a set.',
+  'Breathe out as you lift and in as you lower. Do not hold your breath for long.',
+  'Tired muscles are normal. Stop for sharp pain, pain that spreads down an arm or leg, numbness, dizziness, or chest pain, and get medical help if it does not pass.',
+  'New to training, pregnant, injured or living with a health condition? Ask a doctor or physical therapist first.',
+];
+
 const useStyles = makeStyles({
   body: {
     display: 'flex',
@@ -91,6 +100,8 @@ const useStyles = makeStyles({
   list: { margin: 0, paddingLeft: '1.3em', display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS },
   legend: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS, color: tokens.colorNeutralForeground3 },
   swatch: { width: '12px', height: '12px', borderRadius: '50%', backgroundColor: tokens.colorPaletteRedBackground3 },
+  note: { color: tokens.colorNeutralForeground3, marginBottom: tokens.spacingVerticalS },
+  tabs: { flexWrap: 'wrap' },
   star: { color: tokens.colorPaletteMarigoldForeground1 },
 });
 
@@ -129,6 +140,9 @@ export function ExerciseDrawer({
     setAutoRotate(false);
   };
 
+  // the index can belong to the previous exercise for one render
+  const current = exercise && (exercise.variants[variant] ?? exercise.variants[0]);
+
   return (
     <OverlayDrawer
       open={open}
@@ -137,7 +151,7 @@ export function ExerciseDrawer({
       size={mobile ? 'full' : 'medium'}
       aria-label={exercise ? `${exercise.name} details` : 'Exercise details'}
     >
-      {exercise && (
+      {exercise && current && (
         <>
           <DrawerHeader>
             <DrawerHeaderTitle
@@ -169,7 +183,7 @@ export function ExerciseDrawer({
             </div>
 
             {exercise.variants.length > 1 && (
-              <TabList selectedValue={String(variant)} onTabSelect={(_, d) => setVariant(Number(d.value))} size="small" appearance="subtle-circular">
+              <TabList className={s.tabs} selectedValue={String(variant)} onTabSelect={(_, d) => setVariant(Number(d.value))} size="small" appearance="subtle-circular">
                 {exercise.variants.map((v, i) => (
                   <Tab key={v.label} value={String(i)}>
                     {v.label}
@@ -181,27 +195,27 @@ export function ExerciseDrawer({
             <div className={s.stage}>
               {mode === '3d' ? (
                 <Suspense
-                  fallback={<AnimatedFigure anim={exercise.variants[variant].anim} playing={playing} speed={speed} title="Loading 3D view" />}
+                  fallback={<AnimatedFigure anim={current.anim} playing={playing} speed={speed} title="Loading 3D view" />}
                 >
                   <Viewer3D
                     key={exercise.id}
-                    anim={exercise.variants[variant].anim}
+                    anim={current.anim}
                     playing={playing}
                     speed={speed}
                     preset={preset}
                     presetNonce={presetNonce}
                     autoRotate={autoRotate}
-                    title={`${exercise.name} (${exercise.variants[variant].label}) 3D animation`}
+                    title={`${exercise.name} (${current.label}) 3D animation`}
                   />
                   <Caption1 className={s.hint}>Drag to rotate · scroll or pinch to zoom</Caption1>
                 </Suspense>
               ) : (
                 <AnimatedFigure
                   key={`${exercise.id}-${variant}`}
-                  anim={exercise.variants[variant].anim}
+                  anim={current.anim}
                   playing={playing}
                   speed={speed}
-                  title={`${exercise.name} (${exercise.variants[variant].label}) animation`}
+                  title={`${exercise.name} (${current.label}) animation`}
                 />
               )}
             </div>
@@ -268,14 +282,23 @@ export function ExerciseDrawer({
               </MessageBar>
             )}
 
+            {exercise.safety && (
+              <MessageBar intent="warning" layout="multiline">
+                <MessageBarBody>
+                  <MessageBarTitle>Stay safe</MessageBarTitle>
+                  {exercise.safety}
+                </MessageBarBody>
+              </MessageBar>
+            )}
+
             <Divider />
 
-            <Accordion multiple collapsible defaultOpenItems={['how', 'tips']}>
+            <Accordion multiple collapsible defaultOpenItems={['how', 'tips', 'easier']}>
               <AccordionItem value="how">
-                <AccordionHeader size="large">How to do it</AccordionHeader>
+                <AccordionHeader size="large">How to do it{exercise.variants.length > 1 ? `: ${current.label}` : ''}</AccordionHeader>
                 <AccordionPanel>
                   <ol className={s.list}>
-                    {exercise.steps.map((x) => (
+                    {(current.steps ?? exercise.steps).map((x) => (
                       <li key={x}>
                         <Body1>{x}</Body1>
                       </li>
@@ -287,7 +310,27 @@ export function ExerciseDrawer({
                 <AccordionHeader size="large">Tips</AccordionHeader>
                 <AccordionPanel>
                   <ul className={s.list}>
-                    {exercise.tips.map((x) => (
+                    {(current.tips ?? exercise.tips).map((x) => (
+                      <li key={x}>
+                        <Body1>{x}</Body1>
+                      </li>
+                    ))}
+                  </ul>
+                </AccordionPanel>
+              </AccordionItem>
+              {exercise.easier && (
+                <AccordionItem value="easier">
+                  <AccordionHeader size="large">Make it easier</AccordionHeader>
+                  <AccordionPanel>
+                    <Body1>{exercise.easier}</Body1>
+                  </AccordionPanel>
+                </AccordionItem>
+              )}
+              <AccordionItem value="before">
+                <AccordionHeader size="large">Before you start</AccordionHeader>
+                <AccordionPanel>
+                  <ul className={s.list}>
+                    {BEFORE.map((x) => (
                       <li key={x}>
                         <Body1>{x}</Body1>
                       </li>
@@ -296,10 +339,11 @@ export function ExerciseDrawer({
                 </AccordionPanel>
               </AccordionItem>
               <AccordionItem value="muscles">
-                <AccordionHeader size="large">
-                  <InfoLabel info="Primary muscles first, then the ones that assist.">Muscles worked</InfoLabel>
-                </AccordionHeader>
+                <AccordionHeader size="large">Muscles worked</AccordionHeader>
                 <AccordionPanel>
+                  <Caption1 block className={s.note}>
+                    Main muscles first, then the ones that assist.
+                  </Caption1>
                   <TagGroup aria-label="Muscles worked">
                     {exercise.muscles.map((m) => (
                       <Tag key={m} size="small" appearance="brand">

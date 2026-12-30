@@ -63,7 +63,7 @@ import {
   WeatherMoonRegular,
   WeatherSunnyRegular,
 } from '@fluentui/react-icons';
-import { EQUIPMENT, EXERCISES, SECTIONS, searchText, type Equipment, type Exercise, type Section } from './data/exercises';
+import { EQUIPMENT, EXERCISES, SECTIONS, currentId, searchText, type Equipment, type Exercise, type Section } from './data/exercises';
 import { ExerciseCard } from './components/ExerciseCard';
 import { ExerciseTable } from './components/ExerciseTable';
 import { ExerciseDrawer } from './components/ExerciseDrawer';
@@ -163,6 +163,8 @@ const useStyles = makeStyles({
 });
 
 const SORT_LABEL: Record<Sort, string> = { list: 'My order', az: 'Name A–Z', za: 'Name Z–A' };
+/** The exercise named in the address bar; old ids lead to the exercise they were merged into */
+const hashId = () => currentId(decodeURIComponent(location.hash.slice(1)));
 
 export function App() {
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
@@ -193,16 +195,17 @@ function Shell({ dark, onToggleTheme, reducedMotion }: { dark: boolean; onToggle
   const [view, setView] = useStoredState<View>('ea.view', 'grid');
   const [animate, setAnimate] = useStoredState<boolean | null>('ea.animate', null);
   const playing = animate ?? !reducedMotion;
-  const [favorites, setFavorites] = useStoredState<string[]>('ea.favorites', []);
-  const [openId, setOpenId] = useState<string | null>(() => decodeURIComponent(location.hash.slice(1)) || null);
-  const [drawerOpen, setDrawerOpen] = useState(() => !!EXERCISES.find((e) => e.id === decodeURIComponent(location.hash.slice(1))));
+  const [savedFavorites, setFavorites] = useStoredState<string[]>('ea.favorites', []);
+  const favorites = useMemo(() => [...new Set(savedFavorites.map(currentId))], [savedFavorites]);
+  const [openId, setOpenId] = useState<string | null>(() => hashId() || null);
+  const [drawerOpen, setDrawerOpen] = useState(() => !!EXERCISES.find((e) => e.id === hashId()));
 
   const opened = EXERCISES.find((e) => e.id === openId) ?? null;
 
   // Deep links: #exercise-id opens the details drawer
   useEffect(() => {
     const onHash = () => {
-      const id = decodeURIComponent(location.hash.slice(1));
+      const id = hashId();
       if (EXERCISES.some((e) => e.id === id)) {
         setOpenId(id);
         setDrawerOpen(true);
@@ -239,7 +242,7 @@ function Shell({ dark, onToggleTheme, reducedMotion }: { dark: boolean; onToggle
     (id: string) => {
       const ex = EXERCISES.find((e) => e.id === id)!;
       const on = !favorites.includes(id);
-      setFavorites((prev) => (on ? [...prev.filter((x) => x !== id), id] : prev.filter((x) => x !== id)));
+      setFavorites((prev) => (on ? [...prev.filter((x) => currentId(x) !== id), id] : prev.filter((x) => currentId(x) !== id)));
       dispatchToast(
         <Toast>
           <ToastTitle>{on ? `Added “${ex.name}” to favorites` : `Removed “${ex.name}” from favorites`}</ToastTitle>
