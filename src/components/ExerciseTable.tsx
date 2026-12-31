@@ -12,7 +12,7 @@ import {
 } from '@fluentui/react-components';
 import { StarFilled, StarRegular } from '@fluentui/react-icons';
 import { AnimatedFigure } from '../anim/Figure';
-import type { Exercise } from '../data/exercises';
+import { versionFor, type Equipment, type Exercise } from '../data/exercises';
 import { EquipmentBadge, SectionBadge } from './badges';
 import { useMediaQuery } from '../hooks';
 
@@ -39,12 +39,14 @@ const useStyles = makeStyles({
 export function ExerciseTable({
   items,
   playing,
+  chosen,
   favorites,
   onToggleFavorite,
   onOpen,
 }: {
   items: Exercise[];
   playing: boolean;
+  chosen: Equipment[];
   favorites: string[];
   onToggleFavorite: (id: string) => void;
   onOpen: (e: Exercise) => void;
@@ -83,7 +85,7 @@ export function ExerciseTable({
                   <TableCellLayout
                     media={
                       <div className={s.thumb}>
-                        <AnimatedFigure anim={e.variants[0].anim} playing={playing} showHighlight={false} />
+                        <AnimatedFigure anim={e.variants[versionFor(e, chosen)].anim} playing={playing} showHighlight={false} />
                       </div>
                     }
                     description={narrow ? e.sections.join(', ') : undefined}

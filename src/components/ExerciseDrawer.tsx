@@ -11,10 +11,13 @@ import {
   DrawerBody,
   DrawerHeader,
   DrawerHeaderTitle,
+  Dropdown,
   Field,
   MessageBar,
   MessageBarBody,
   MessageBarTitle,
+  Option,
+  OptionGroup,
   OverlayDrawer,
   Slider,
   Tab,
@@ -41,7 +44,7 @@ import {
 } from '@fluentui/react-icons';
 import { AnimatedFigure } from '../anim/Figure';
 import type { CameraPreset } from '../anim/Viewer3D';
-import type { Exercise } from '../data/exercises';
+import { EQUIPMENT, versionFor, type Equipment, type Exercise } from '../data/exercises';
 import { EquipmentBadge, SectionBadge } from './badges';
 import { useMediaQuery } from '../hooks';
 
@@ -54,6 +57,9 @@ const PRESETS: { value: CameraPreset; label: string }[] = [
   { value: 'back', label: 'Back' },
   { value: 'top', label: 'Top' },
 ];
+
+/** More versions than this go in a dropdown grouped by equipment */
+const MAX_TABS = 5;
 
 /** General guidance shown with every exercise */
 const BEFORE = [
@@ -102,17 +108,21 @@ const useStyles = makeStyles({
   swatch: { width: '12px', height: '12px', borderRadius: '50%', backgroundColor: tokens.colorPaletteRedBackground3 },
   note: { color: tokens.colorNeutralForeground3, marginBottom: tokens.spacingVerticalS },
   tabs: { flexWrap: 'wrap' },
+  listbox: { maxHeight: '60vh' },
   star: { color: tokens.colorPaletteMarigoldForeground1 },
 });
 
 export function ExerciseDrawer({
   exercise,
+  chosen,
   open,
   onClose,
   favorite,
   onToggleFavorite,
 }: {
   exercise: Exercise | null;
+  /** equipment picked in the filter: opens on a version that uses it */
+  chosen: Equipment[];
   open: boolean;
   onClose: () => void;
   favorite: boolean;
@@ -129,10 +139,11 @@ export function ExerciseDrawer({
   const [autoRotate, setAutoRotate] = useState(false);
 
   useEffect(() => {
-    setVariant(0);
+    setVariant(exercise ? versionFor(exercise, chosen) : 0);
     setPlaying(true);
     setPreset('angle');
-  }, [exercise?.id]);
+    // only when another exercise opens or the filter changes, not while a version is being read
+  }, [exercise?.id, chosen]);
 
   const pickPreset = (p: CameraPreset) => {
     setPreset(p);
@@ -177,19 +188,43 @@ export function ExerciseDrawer({
               {exercise.sections.map((x) => (
                 <SectionBadge key={x} value={x} />
               ))}
-              {exercise.equipment.map((x) => (
+              {current.equipment.map((x) => (
                 <EquipmentBadge key={x} value={x} />
               ))}
             </div>
 
-            {exercise.variants.length > 1 && (
-              <TabList className={s.tabs} selectedValue={String(variant)} onTabSelect={(_, d) => setVariant(Number(d.value))} size="small" appearance="subtle-circular">
-                {exercise.variants.map((v, i) => (
-                  <Tab key={v.label} value={String(i)}>
-                    {v.label}
-                  </Tab>
-                ))}
-              </TabList>
+            {exercise.variants.length > MAX_TABS ? (
+              <Field label={`Version (${exercise.variants.length} to choose from)`}>
+                <Dropdown
+                  value={current.label}
+                  selectedOptions={[String(variant)]}
+                  onOptionSelect={(_, d) => setVariant(Number(d.optionValue ?? variant))}
+                  listbox={{ className: s.listbox }}
+                >
+                  {EQUIPMENT.map((eq) => {
+                    const items = exercise.variants.map((v, i) => ({ v, i })).filter(({ v }) => v.equipment[0] === eq);
+                    return items.length > 0 && (
+                      <OptionGroup key={eq} label={eq}>
+                        {items.map(({ v, i }) => (
+                          <Option key={v.label} value={String(i)}>
+                            {v.label}
+                          </Option>
+                        ))}
+                      </OptionGroup>
+                    );
+                  })}
+                </Dropdown>
+              </Field>
+            ) : (
+              exercise.variants.length > 1 && (
+                <TabList className={s.tabs} selectedValue={String(variant)} onTabSelect={(_, d) => setVariant(Number(d.value))} size="small" appearance="subtle-circular">
+                  {exercise.variants.map((v, i) => (
+                    <Tab key={v.label} value={String(i)}>
+                      {v.label}
+                    </Tab>
+                  ))}
+                </TabList>
+              )
             )}
 
             <div className={s.stage}>

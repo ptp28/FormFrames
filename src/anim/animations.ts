@@ -14,23 +14,23 @@ import {
  */
 
 /** Hand or foot target, with the direction the elbow or knee points */
-const ik = (x: number, y: number, z: number, pole: V3 = [-1, -0.4, 0.35]): IK => ({ k: 'ik', p: [x, y, z], pole });
-const foot = (x: number, y: number, z: number, pole: V3 = [1, 0, 0.12]): IK => ({ k: 'ik', p: [x, y, z], pole });
+export const ik = (x: number, y: number, z: number, pole: V3 = [-1, -0.4, 0.35]): IK => ({ k: 'ik', p: [x, y, z], pole });
+export const foot = (x: number, y: number, z: number, pole: V3 = [1, 0, 0.12]): IK => ({ k: 'ik', p: [x, y, z], pole });
 /** Hand target measured from the base of the neck: up the spine, forward, outward */
-const ck = (up: number, fwd: number, out: number, pole: V3): IK => ({ k: 'ik', f: 'c', p: [up, fwd, out], pole });
-const fk = (u: V3, l: V3 = u): FK => ({ k: 'fk', u: unit(u), l: unit(l) });
+export const ck = (up: number, fwd: number, out: number, pole: V3): IK => ({ k: 'ik', f: 'c', p: [up, fwd, out], pole });
+export const fk = (u: V3, l: V3 = u): FK => ({ k: 'fk', u: unit(u), l: unit(l) });
 /** Horizontal direction: 0 = straight ahead, 90 = out to the side; `up` lifts it */
-const flat = (az: number, up = 0): V3 => {
+export const flat = (az: number, up = 0): V3 => {
   const a = (az * Math.PI) / 180;
   const e = (up * Math.PI) / 180;
   return [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)];
 };
-const F = (pose: Pose, d: number, h = 0): Frame => ({ pose, d, h });
-const L = (pose: Pose, d: number): Frame => ({ pose, d, lin: true });
-const there = (a: Pose, b: Pose, up = 0.9, hold = 0.35, down = 1, rest = 0.2): Frame[] => [F(a, up, rest), F(b, down, hold)];
+export const F = (pose: Pose, d: number, h = 0): Frame => ({ pose, d, h });
+export const L = (pose: Pose, d: number): Frame => ({ pose, d, lin: true });
+export const there = (a: Pose, b: Pose, up = 0.9, hold = 0.35, down = 1, rest = 0.2): Frame[] => [F(a, up, rest), F(b, down, hold)];
 
 /** Turn hand targets into directions, so the hands travel in an arc around the shoulders. */
-function arc(p: Pose): Pose {
+export function arc(p: Pose): Pose {
   const s = solve(p);
   const one = (a: Skel['armR'], sd: 1 | -1): FK => {
     const w = (v: V3): V3 => [v[0], v[1], v[2] * sd];
@@ -39,49 +39,49 @@ function arc(p: Pose): Pose {
   return { ...p, aR: one(s.armR, 1), aL: p.aL ? one(s.armL, -1) : undefined };
 }
 /** Straight arms pointing at a target */
-function aim(p: Omit<Pose, 'aR'>, to: V3): Pose {
+export function aim(p: Omit<Pose, 'aR'>, to: V3): Pose {
   const s = solve({ ...p, aR: fk([0, -1, 0]) });
   return { ...p, aR: fk(sub(to, s.armR.a)) };
 }
 /** Target pushed out along the arm until the elbow is bent by only `flex` degrees */
-function reach(p: Omit<Pose, 'aR'>, to: V3, pole: V3, flex = 9): IK {
+export function reach(p: Omit<Pose, 'aR'>, to: V3, pole: V3, flex = 9): IK {
   const root = solve({ ...p, aR: fk([0, -1, 0]) }).armR.a;
   const d = Math.sqrt(B.UA ** 2 + B.FA ** 2 + 2 * B.UA * B.FA * Math.cos((flex * Math.PI) / 180));
   return ik(...at(root, [unit(sub(to, root)), d]), pole);
 }
-const HANG = fk(dir(180, 3));
+export const HANG = fk(dir(180, 3));
 
 /* ------------------------------- stances ------------------------------- */
 
-const STAND = { hip: [1, 79.9] as [number, number], t: 0, lR: foot(0, 5, 9) };
+export const STAND = { hip: [1, 79.9] as [number, number], t: 0, lR: foot(0, 5, 9) };
 /** One foot ahead of the other for cable work */
-const STAGGER = { hip: [1, 78.4] as [number, number], t: 6, lR: foot(14, 5, 10), lL: foot(-17, 9.5, 10), f: 90, fL: 116 };
-const SIT = { hip: [0, 44] as [number, number], t: 0, lR: foot(37, 5, 12) };
-const SEAT = 36;
+export const STAGGER = { hip: [1, 78.4] as [number, number], t: 6, lR: foot(14, 5, 10), lL: foot(-17, 9.5, 10), f: 90, fL: 116 };
+export const SIT = { hip: [0, 44] as [number, number], t: 0, lR: foot(37, 5, 12) };
+export const SEAT = 36;
 /** Lying on a bench, face up, head toward -x */
-const LIE = { hip: [0, 43.5] as [number, number], t: -90, lR: foot(31, 5, 17, [0.7, 1, 0.15]) };
-const FLAT_BENCH = bench(-70, 10, 36);
+export const LIE = { hip: [0, 43.5] as [number, number], t: -90, lR: foot(31, 5, 17, [0.7, 1, 0.15]) };
+export const FLAT_BENCH = bench(-70, 10, 36);
 /** Straight body from the ankles, `deg` above the floor, face down */
-const line = (ax: number, ay: number, deg: number): Pick<Pose, 'hip' | 't'> => {
+export const line = (ax: number, ay: number, deg: number): Pick<Pose, 'hip' | 't'> => {
   const [x, y] = dir(90 - deg);
   return { hip: [ax + 74.6 * x, ay + 74.6 * y], t: 90 - deg };
 };
-const TOES = 165;
+export const TOES = 165;
 /** Kneeling: the hips swing around a knee that stays at height `y` */
-const onKnees = (y: number) => (p: Pose): Pose => ({ ...p, hip: [p.hip[0], y + Math.sqrt(B.TH ** 2 - p.hip[0] ** 2), 0] });
+export const onKnees = (y: number) => (p: Pose): Pose => ({ ...p, hip: [p.hip[0], y + Math.sqrt(B.TH ** 2 - p.hip[0] ** 2), 0] });
 
 /* ============================== BACK ============================== */
 
-const BAR = 197;
-const PULL_CAM: [number, number] = [-48, 8];
+export const BAR = 197;
+export const PULL_CAM: [number, number] = [-48, 8];
 /** The body hangs just behind the bar so the chin clears it without touching. */
-const pull = (z: number, hang: [number, number], top: [number, number], legs: FK, pole: V3, extra: Partial<Pose> = {}): Frame[] => {
+export const pull = (z: number, hang: [number, number], top: [number, number], legs: FK, pole: V3, extra: Partial<Pose> = {}): Frame[] => {
   const lo: Pose = { hip: [hang[0], hang[1] - 48], t: 0, sh: 3, lR: legs, aR: ik(0, BAR, z, pole), f: 150, ...extra };
   const hi: Pose = { ...lo, hip: [top[0] + 11.6, top[1] - 46.6], t: -14, sh: 0, look: -8 };
   return [F(lo, 1.1, 0.3), F(hi, 1.3, 0.35)];
 };
-const LEGS_DOWN = fk(dir(173), dir(190));
-const pullAnim = (frames: Frame[], hi: Muscle[], eq?: (s: Skel) => Shapes, cam = PULL_CAM): Anim => ({
+export const LEGS_DOWN = fk(dir(173), dir(190));
+export const pullAnim = (frames: Frame[], hi: Muscle[], eq?: (s: Skel) => Shapes, cam = PULL_CAM): Anim => ({
   cam, hi, frames, eq: (s) => [chinBar(BAR), eq?.(s) ?? []],
 });
 export const pullUp = pullAnim(pull(24, [-3, 138], [-16, 188], LEGS_DOWN, [-0.2, -1, 0.45]), ['lats', 'upperBack', 'biceps']);
@@ -98,8 +98,8 @@ export const pullUpBand = pullAnim(
   (s) => both((k) => rod([0, BAR, k * 4], at(mid(s.toeR, s.heelR), [Y, -3.4], [Z, k * 3 - 8]), 0.9, 'band')),
 );
 
-const CABLE_ROW = { lR: foot(70, 24, 10, [0.2, 1, 0.1]), f: 25 };
-const rowRig = (s: Skel): Shapes => [
+export const CABLE_ROW = { lR: foot(70, 24, 10, [0.2, 1, 0.1]), f: 25 };
+export const rowRig = (s: Skel): Shapes => [
   bench(-16, 26, SEAT, 0, 26),
   block([79, 22, 0], [0.42, 0.9, 0], [-0.9, 0.42, 0], [30, 3, 44]),
   rod([80, 10, 0], [104, 4, 0], 2.2, 'eq', -60),
@@ -126,11 +126,11 @@ export const seatedRowWide: Anim = {
   eq: (s) => [rowRig(s), cableBar(s, [100, 60, 0], 7)],
 };
 
-const ERG = { lR: foot(52, 22, 9, [0.3, 1, 0.1]), f: 48 };
-const ergCatch: Pose = aim({ hip: [19, 37], t: 27, ...ERG, f: 62 }, [100, 62, 12]);
-const ergLegs: Pose = aim({ hip: [-19, 37], t: 22, ...ERG }, [60, 64, 12]);
-const ergSwing: Pose = aim({ hip: [-21, 37], t: -16, ...ERG }, [30, 62, 12]);
-const ergFinish: Pose = arc({ hip: [-21, 37], t: -20, ...ERG, aR: ik(-15, 63, 12, [-1, -0.2, 0.45]) });
+export const ERG = { lR: foot(52, 22, 9, [0.3, 1, 0.1]), f: 48 };
+export const ergCatch: Pose = aim({ hip: [19, 37], t: 27, ...ERG, f: 62 }, [100, 62, 12]);
+export const ergLegs: Pose = aim({ hip: [-19, 37], t: 22, ...ERG }, [60, 64, 12]);
+export const ergSwing: Pose = aim({ hip: [-21, 37], t: -16, ...ERG }, [30, 62, 12]);
+export const ergFinish: Pose = arc({ hip: [-21, 37], t: -20, ...ERG, aR: ik(-15, 63, 12, [-1, -0.2, 0.45]) });
 export const rowErg: Anim = {
   cam: [25, 12],
   hi: ['quads', 'glutes', 'lats', 'upperBack', 'biceps'],
@@ -146,7 +146,7 @@ export const rowErg: Anim = {
   ],
 };
 
-const PULLEYS = (x: number, y: number, z = 76): Shapes => both((k) => [tower(x, k * z), pulley([x, y, k * (z - 3)])]);
+export const PULLEYS = (x: number, y: number, z = 76): Shapes => both((k) => [tower(x, k * z), pulley([x, y, k * (z - 3)])]);
 export const crossPulldown: Anim = {
   cam: [48, 10],
   hi: ['lats', 'upperBack', 'biceps'],
@@ -154,8 +154,8 @@ export const crossPulldown: Anim = {
   eq: (s) => [seat(0, SEAT), PULLEYS(16, 188), stirrup(s.armR.c, [16, 188, -73], across(s.armR, X)), stirrup(s.armL.c, [16, 188, 73], across(s.armL, X))],
 };
 
-const PD = { ...SIT };
-const pdRig: Shapes = [
+export const PD = { ...SIT };
+export const pdRig: Shapes = [
   seat(0, SEAT),
   rod([44, 0, 0], [44, 196, 0], 2.6, 'eq', -60),
   rod([44, 196, 0], [6, 196, 0], 2.6),
@@ -163,8 +163,8 @@ const pdRig: Shapes = [
   roller([27, 55, 0], 19, 4.5),
   rod([27, 55, 0], [44, 55, 0], 1.8),
 ];
-const PD_TOP: V3 = [8, 190, 0];
-const PD_CAM: [number, number] = [-52, 10];
+export const PD_TOP: V3 = [8, 190, 0];
+export const PD_CAM: [number, number] = [-52, 10];
 export const latPulldown: Anim = {
   cam: PD_CAM,
   hi: ['lats', 'biceps'],
@@ -191,7 +191,7 @@ export const latPulldownSingle: Anim = {
 };
 
 /* deadlift family: the hands hang straight below the shoulders and the weight stays over the feet */
-const LOW = { hip: [-26, 56] as [number, number], t: 50, lR: foot(0, 5, 9, [1, 0, 0.1]) };
+export const LOW = { hip: [-26, 56] as [number, number], t: 50, lR: foot(0, 5, 9, [1, 0, 0.1]) };
 export const rickshaw: Anim = {
   cam: [35, 10],
   hi: ['traps', 'glutes', 'hamstrings', 'lowerBack', 'forearms'],
@@ -203,7 +203,7 @@ export const rickshaw: Anim = {
   ],
   eq: (s) => dumbbells(s, X),
 };
-const shrug = (to: V3): Frame[] => there(aim({ ...STAND }, to), aim({ ...STAND, sh: 6 }, [to[0], to[1] + 6, to[2]]), 0.7, 0.6, 0.9);
+export const shrug = (to: V3): Frame[] => there(aim({ ...STAND }, to), aim({ ...STAND, sh: 6 }, [to[0], to[1] + 6, to[2]]), 0.7, 0.6, 0.9);
 export const shrugs: Anim = { cam: [-55, 10], hi: ['traps'], frames: shrug([2, 71, 20.5]), eq: (s) => dumbbells(s, X) };
 export const shrugsBarbell: Anim = { ...shrugs, cam: [55, 10], frames: shrug([13.5, 71, 19]), eq: (s) => barbell(hands(s), 13) };
 export const shrugsTrapBar: Anim = { ...shrugs, cam: [55, 14], frames: shrug([3, 71, 23]), eq: (s) => hexBar(s) };
@@ -217,7 +217,7 @@ export const shrugsMachine: Anim = {
 };
 
 /** Fly machine: an arm swings around an axis above each shoulder and drops down to the grip */
-const flyArms = (s: Skel, top: number): Shapes => both((k) => {
+export const flyArms = (s: Skel, top: number): Shapes => both((k) => {
   const h = k > 0 ? s.armR.c : s.armL.c;
   const p: V3 = [s.sc[0], top, k * 14];
   const over: V3 = [h[0], top, h[2]];
@@ -237,7 +237,7 @@ export const reversePecFly: Anim = {
     flyArms(s, 128),
   ],
 };
-const HINGE = { hip: [-22, 73.5] as [number, number], t: 65, look: -8, lR: foot(0, 5, 10) };
+export const HINGE = { hip: [-22, 73.5] as [number, number], t: 65, look: -8, lR: foot(0, 5, 10) };
 export const reverseFlyDumbbell: Anim = {
   cam: [-125, 14],
   hi: ['delts', 'upperBack'],
@@ -251,15 +251,15 @@ export const reverseFlyCable: Anim = {
   eq: (s) => [PULLEYS(44, 132), stirrup(s.armR.c, [44, 132, -73], Y), stirrup(s.armL.c, [44, 132, 73], Y)],
 };
 
-const SWING_FEET = foot(0, 5, 16, [1, 0, 0.35]);
-const swingLow = { hip: [-25, 69] as [number, number], t: 62, look: -12, lR: SWING_FEET, to: 12 };
-const swingTop = { hip: [1, 79.4] as [number, number], t: -3, lR: SWING_FEET, to: 12 };
-const swing = (low: Pose, top: Pose, eq: (s: Skel) => Shapes): Anim => ({
+export const SWING_FEET = foot(0, 5, 16, [1, 0, 0.35]);
+export const swingLow = { hip: [-25, 69] as [number, number], t: 62, look: -12, lR: SWING_FEET, to: 12 };
+export const swingTop = { hip: [1, 79.4] as [number, number], t: -3, lR: SWING_FEET, to: 12 };
+export const swing = (low: Pose, top: Pose, eq: (s: Skel) => Shapes): Anim => ({
   cam: [32, 10], hi: ['glutes', 'hamstrings', 'lowerBack', 'core'], frames: [F(low, 0.6, 0.04), F(top, 0.65, 0.12)], eq,
 });
-const twoHands = (): [Pose, Pose] => [aim(swingLow, [-15, 53, 4.5]), aim(swingTop, [57, 119, 5.5])];
+export const twoHands = (): [Pose, Pose] => [aim(swingLow, [-15, 53, 4.5]), aim(swingTop, [57, 119, 5.5])];
 /** direction from the shoulders to the hands: the bell hangs in line with straight arms */
-const armLine = (s: Skel) => unit(sub(hands(s), mid(s.armR.a, s.armL.a)));
+export const armLine = (s: Skel) => unit(sub(hands(s), mid(s.armR.a, s.armL.a)));
 export const kbSwing = swing(...twoHands(), (s) => kettlebell(hands(s), armLine(s)));
 export const dbSwing = swing(...twoHands(), (s) => dumbbell(at(hands(s), [armLine(s), 7]), armLine(s), 6.5, 8));
 export const kbSwingSingle = swing(
@@ -268,7 +268,7 @@ export const kbSwingSingle = swing(
   (s) => kettlebell(s.armR.c, unit(sub(s.armR.c, s.armR.a))),
 );
 
-const dlTop = aim({ ...STAND }, [12.5, 72, 18]);
+export const dlTop = aim({ ...STAND }, [12.5, 72, 18]);
 export const deadlift: Anim = {
   cam: [35, 10],
   hi: ['glutes', 'hamstrings', 'lowerBack', 'quads'],
@@ -287,7 +287,7 @@ export const deadliftTrapBar: Anim = {
   eq: (s) => hexBar(s, 18.5),
 };
 
-const RDL = { hip: [-25, 73] as [number, number], t: 74, look: -8, lR: foot(0, 5, 9) };
+export const RDL = { hip: [-25, 73] as [number, number], t: 74, look: -8, lR: foot(0, 5, 9) };
 export const rdlBarbell: Anim = {
   cam: [32, 10],
   hi: ['hamstrings', 'glutes', 'lowerBack'],
@@ -296,7 +296,7 @@ export const rdlBarbell: Anim = {
 };
 export const rdlDumbbell: Anim = { ...rdlBarbell, frames: rdlBarbell.frames.map((f) => ({ ...f, pose: aim(f.pose, at(solve(f.pose).armR.c, [Z, -2.5], [X, 2.5])) })), eq: (s) => dumbbells(s, Z) };
 
-const ROW = { hip: [-22, 72] as [number, number], t: 57, look: -6, lR: foot(0, 5, 10) };
+export const ROW = { hip: [-22, 72] as [number, number], t: 57, look: -6, lR: foot(0, 5, 10) };
 export const bentOverRowBarbell: Anim = {
   cam: [-35, 12],
   hi: ['upperBack', 'lats', 'biceps'],
@@ -308,8 +308,8 @@ export const bentOverRowDumbbell: Anim = {
   frames: there(aim(ROW, [16, 42, 19]), { ...ROW, aR: ik(2, 80, 20, [-0.6, 1, 0.12]) }),
   eq: (s) => dumbbells(s, X),
 };
-const T_ANCHOR: V3 = [-78, 3, 0];
-const T_ROW = { hip: [-20, 70] as [number, number], t: 50, look: -6, lR: foot(0, 5, 17, [1, 0, 0.3]) };
+export const T_ANCHOR: V3 = [-78, 3, 0];
+export const T_ROW = { hip: [-20, 70] as [number, number], t: 50, look: -6, lR: foot(0, 5, 17, [1, 0, 0.3]) };
 export const tBarRow: Anim = {
   ...bentOverRowBarbell,
   cam: [28, 14],
@@ -329,25 +329,26 @@ export const tBarRow: Anim = {
     ];
   },
 };
-const ONE_ROW = { hip: [-10, 78] as [number, number], t: 70.5, look: -8, lR: foot(-8, 5, 16), lL: fk(dir(180), dir(270)), f: 90, fL: 270, aL: ik(37, 39.5, 14, [-1, 0, 0.3]) };
+export const ONE_ROW = { hip: [-10, 78] as [number, number], t: 70.5, look: -8, lR: foot(-8, 5, 16), lL: fk(dir(180), dir(270)), f: 90, fL: 270, aL: ik(37, 39.5, 14, [-1, 0, 0.3]) };
 export const singleArmRow: Anim = {
   cam: [28, 14],
   hi: ['lats', 'upperBack', 'biceps'],
   frames: there({ ...ONE_ROW, aR: ik(36, 37.5, 17) }, { ...ONE_ROW, aR: ik(15, 81, 20, [-0.6, 1, 0.12]) }),
   eq: (s) => [bench(-52, 48, SEAT, -13, 24), dumbbell(s.armR.c, across(s.armR, X))],
 };
-const CHEST_ROW = { hip: [-6, 60] as [number, number], t: 50, look: -6, lR: foot(-42, 12.5, 17), f: 150 };
+export const CHEST_ROW = { hip: [-6, 60] as [number, number], t: 50, look: -6, lR: foot(-42, 12.5, 17), f: 150 };
+/** Incline bench the figure lies on, chest down */
+export const chestBench = (s: Skel): Shapes => [
+  pad(at(s.hip, [s.pelvis.U, 24], [s.pelvis.D, 7.7]), s.pelvis.U, [-s.pelvis.D[0], -s.pelvis.D[1], 0], 50, 23, 6, 0),
+  rod(at(s.hip, [s.pelvis.U, 24], [s.pelvis.D, 14]), [34, 0, 0], 2.4, 'eq', -60),
+  rod(at(s.hip, [s.pelvis.U, 0], [s.pelvis.D, 14]), [-2, 0, 0], 2.4, 'eq', -60),
+  rod([-12, 1.5, 0], [48, 1.5, 0], 2.4, 'eq', -60),
+];
 export const chestSupportedRow: Anim = {
   cam: [-38, 14],
   hi: ['upperBack', 'lats', 'biceps'],
   frames: there(aim(CHEST_ROW, [31, 34, 21]), { ...CHEST_ROW, aR: ik(6, 72, 22, [-0.6, 1, 0.35]) }),
-  eq: (s) => [
-    pad(at(s.hip, [s.pelvis.U, 24], [s.pelvis.D, 7.7]), s.pelvis.U, [-s.pelvis.D[0], -s.pelvis.D[1], 0], 50, 23, 6, 0),
-    rod(at(s.hip, [s.pelvis.U, 24], [s.pelvis.D, 14]), [34, 0, 0], 2.4, 'eq', -60),
-    rod(at(s.hip, [s.pelvis.U, 0], [s.pelvis.D, 14]), [-2, 0, 0], 2.4, 'eq', -60),
-    rod([-12, 1.5, 0], [48, 1.5, 0], 2.4, 'eq', -60),
-    dumbbells(s, X),
-  ],
+  eq: (s) => [chestBench(s), dumbbells(s, X)],
 };
 export const invertedRow: Anim = (() => {
   const body = (deg: number): Pick<Pose, 'hip' | 't'> => {
@@ -362,9 +363,9 @@ export const invertedRow: Anim = (() => {
     eq: () => [rod([-102, 75, -58], [-102, 75, 58], 1.7), both((k) => [rod([-102, 0, k * 50], [-102, 110, k * 50], 2.4, 'eq', -60), rod([-122, 1.5, k * 50], [-82, 1.5, k * 50], 2.2, 'eq', -60)])],
   };
 })();
-const BACK_EXT = { hip: [0, 65] as [number, number], lR: fk(dir(225)), f: 135 };
-const CROSS_R = ck(-7, 11, -8, [-1, 0.6, 0.2]);
-const CROSS_L = ck(-13, 16.5, -6, [-1, 0.6, 0.2]);
+export const BACK_EXT = { hip: [0, 65] as [number, number], lR: fk(dir(225)), f: 135 };
+export const CROSS_R = ck(-7, 11, -8, [-1, 0.6, 0.2]);
+export const CROSS_L = ck(-13, 16.5, -6, [-1, 0.6, 0.2]);
 export const backExtension: Anim = {
   cam: [-28, 12],
   hi: ['lowerBack', 'glutes', 'hamstrings'],
@@ -382,7 +383,7 @@ export const backExtension: Anim = {
 /* ============================== BICEPS ============================== */
 
 /** Upper arm stays at the side; only the elbow bends */
-const curl = (upper: V3, low: V3, high: V3, eq: (s: Skel) => Shapes, extra: Partial<Pose> = {}): Anim => ({
+export const curl = (upper: V3, low: V3, high: V3, eq: (s: Skel) => Shapes, extra: Partial<Pose> = {}): Anim => ({
   cam: [48, 10],
   hi: ['biceps', 'forearms'],
   frames: there({ ...STAND, aR: fk(upper, low), ...extra }, { ...STAND, aR: fk(upper, high), ...extra }),
@@ -390,13 +391,13 @@ const curl = (upper: V3, low: V3, high: V3, eq: (s: Skel) => Shapes, extra: Part
 });
 export const curlDumbbell = curl(dir(177, 4), dir(158, 0), dir(44, 2), (s) => dumbbells(s, Z));
 export const curlBarbell = curl(dir(177, 4), dir(157, 1), dir(44, 1), (s) => barbell(hands(s), 13));
-const LOW_PULLEY: V3 = [50, 7, 0];
+export const LOW_PULLEY: V3 = [50, 7, 0];
 export const curlCable = curl(dir(177, 4), dir(155, -3), dir(44, -3), (s) => [tower(56, 0, 150), pulley(LOW_PULLEY), cableBar(s, LOW_PULLEY, 9)]);
 export const hammerCurl = curl(dir(177, 5), dir(168, 3), dir(44, 1), neutral);
 export const hammerCurlRope = curl(dir(177, 3), dir(153, -14), dir(46, -14), (s) => [tower(56, 0, 150), pulley(LOW_PULLEY), rope(s, LOW_PULLEY, 14)]);
 
-const PREACH = { ...SIT, t: 9 };
-const preacher = (eq: (s: Skel) => Shapes): Anim => ({
+export const PREACH = { ...SIT, t: 9 };
+export const preacher = (eq: (s: Skel) => Shapes): Anim => ({
   cam: [38, 14],
   hi: ['biceps', 'forearms'],
   frames: there({ ...PREACH, aR: fk(dir(132), dir(117)) }, { ...PREACH, aR: fk(dir(132), dir(2)) }, 0.9, 0.35, 1.2),
@@ -414,7 +415,7 @@ export const curlMachine: Anim = {
   }),
   hi: ['biceps'],
 };
-const CONC = { hip: [0, 44] as [number, number], t: 36, lR: foot(33, 5, 28, [1, 0, 0.75]), to: 30, aL: ik(30, 53, 24, [0, 0.4, 1]) };
+export const CONC = { hip: [0, 44] as [number, number], t: 36, lR: foot(33, 5, 28, [1, 0, 0.75]), to: 30, aL: ik(30, 53, 24, [0, 0.4, 1]) };
 export const concentrationCurl: Anim = {
   cam: [58, 10],
   hi: ['biceps'],
@@ -424,7 +425,7 @@ export const concentrationCurl: Anim = {
 
 /* ============================== SHOULDERS ============================== */
 
-const press = (base: Omit<Pose, 'aR'>, low: IK, high: IK, eq: (s: Skel) => Shapes): Anim => ({
+export const press = (base: Omit<Pose, 'aR'>, low: IK, high: IK, eq: (s: Skel) => Shapes): Anim => ({
   cam: [58, 8], hi: ['delts', 'triceps'], frames: there({ ...base, aR: low }, { ...base, aR: high }), eq,
 });
 export const pressDumbbell = press(STAND, ik(13, 136, 35, [0.35, -1, 0.55]), reach(STAND, [4, 183, 21], [0.35, -1, 0.55]), (s) => dumbbells(s, Z));
@@ -436,7 +437,7 @@ export const pressMachine: Anim = {
     both((k) => { const h = k > 0 ? s.armR.c : s.armL.c; return lever([-22, 100, k * 40], h, Z, [h[0], h[1], k * 40]); }),
   ]),
 };
-const arnold = (rot: number, aR: IK): Pose => ({ ...STAND, aR, p: { rot } });
+export const arnold = (rot: number, aR: IK): Pose => ({ ...STAND, aR, p: { rot } });
 export const arnoldPress: Anim = {
   cam: [62, 8],
   hi: ['delts', 'triceps'],
@@ -450,7 +451,7 @@ export const arnoldPress: Anim = {
 };
 
 // Raised in the scapular plane (a little forward), elbows soft and leading the hands.
-const RAISE_LOW = fk([0.03, -1, 0.1], [0.18, -1, 0.02]);
+export const RAISE_LOW = fk([0.03, -1, 0.1], [0.18, -1, 0.02]);
 export const lateralDumbbell: Anim = {
   cam: [62, 10],
   hi: ['delts'],
@@ -472,21 +473,21 @@ export const lateralMachine: Anim = {
     }),
   ],
 };
-const RAISE_STAND = { ...STAND, hip: [1, 79.6] as [number, number], lR: foot(0, 5, 13) };
-const frontRaise = (z: number, eq: (s: Skel) => Shapes, cam: [number, number] = [42, 10]): Anim => ({
+export const RAISE_STAND = { ...STAND, hip: [1, 79.6] as [number, number], lR: foot(0, 5, 13) };
+export const frontRaise = (z: number, eq: (s: Skel) => Shapes, cam: [number, number] = [42, 10]): Anim => ({
   cam, hi: ['delts'], frames: there(aim(RAISE_STAND, [15, 74, z]), aim(RAISE_STAND, [58, 138, z])), eq,
 });
 export const frontRaisePlate = frontRaise(12.5, (s) => plate(hands(s), unit([1, 0.12, 0]), 12));
 export const frontRaiseDumbbell = frontRaise(16, (s) => dumbbells(s, Z));
 export const frontRaiseCable = frontRaise(12, (s) => [tower(-56, 0, 150), pulley([-50, 7, 0]), cableBar(s, [-50, 7, 0], 8)]);
 
-const roll = (sh: number, sx: number, aR: FK) => L({ ...STAND, sh, sx, aR }, 0.5);
-const loose = fk(dir(178, 4), dir(172, 3));
+export const roll = (sh: number, sx: number, aR: FK) => L({ ...STAND, sh, sx, aR }, 0.5);
+export const loose = fk(dir(178, 4), dir(172, 3));
 export const shoulderRolls: Anim = { cam: [45, 10], hi: ['traps', 'delts'], frames: [roll(-1.5, 0.5, loose), roll(1.5, 4, loose), roll(5.5, 0.5, loose), roll(1.5, -4, loose)] };
-const circle = (deg: number) => fk([0.28 * Math.cos((deg * Math.PI) / 180), 0.28 * Math.sin((deg * Math.PI) / 180), 1]);
+export const circle = (deg: number) => fk([0.28 * Math.cos((deg * Math.PI) / 180), 0.28 * Math.sin((deg * Math.PI) / 180), 1]);
 export const armCircles: Anim = { cam: [55, 12], hi: ['delts'], frames: [0, 60, 120, 180, 240, 300].map((d) => L({ ...STAND, aR: circle(d) }, 0.22)) };
 
-const FACE: V3 = [80, 152, 0];
+export const FACE: V3 = [80, 152, 0];
 export const facePull: Anim = {
   cam: [-52, 12],
   hi: ['delts', 'upperBack', 'traps'],
@@ -499,7 +500,7 @@ export const uprightRow: Anim = {
   frames: there(aim({ ...STAND }, [13.5, 72, 24]), { ...STAND, sh: 1, aR: ik(14, 105, 25, [0.05, 0.75, 1]) }),
   eq: (s) => barbell(hands(s), 11),
 };
-const EXT = { hip: [1, 79.7] as [number, number], t: 0, lR: foot(0, 5, 11) };
+export const EXT = { hip: [1, 79.7] as [number, number], t: 0, lR: foot(0, 5, 11) };
 export const externalRotation: Anim = {
   cam: [62, 14],
   hi: ['delts'],
@@ -510,8 +511,8 @@ export const externalRotation: Anim = {
 /* ============================== CHEST ============================== */
 
 /** Hands under the lower chest, elbows about 45° from the ribs */
-const PU_POLE: V3 = [-1, 0.35, 0.95];
-const pushup = (z: number, pole: V3, hi: Muscle[]): Anim => ({
+export const PU_POLE: V3 = [-1, 0.35, 0.95];
+export const pushup = (z: number, pole: V3, hi: Muscle[]): Anim => ({
   cam: [38, 14],
   hi,
   frames: [
@@ -521,7 +522,7 @@ const pushup = (z: number, pole: V3, hi: Muscle[]): Anim => ({
 });
 export const pushUp = pushup(24, PU_POLE, ['chest', 'triceps', 'delts']);
 export const pushUpDiamond = pushup(5, [-1, 0.35, 0.55], ['triceps', 'chest']);
-const knee = (deg: number): Pick<Pose, 'hip' | 't' | 'lR' | 'f'> => {
+export const knee = (deg: number): Pick<Pose, 'hip' | 't' | 'lR' | 'f'> => {
   const [x, y] = dir(90 - deg);
   return { hip: [38 * x, 6 + 38 * y], t: 90 - deg, lR: foot(-37, 6, 8, [0.3, -1, 0]), f: 270 };
 };
@@ -558,31 +559,31 @@ export const chestPress: Anim = {
 };
 
 /** Bar meets the lower chest; forearms stay vertical under it */
-const benchPress = (low: IK, high: V3, pole: V3, hi: Muscle[], eq: (s: Skel) => Shapes): Anim => ({
+export const benchPress = (low: IK, high: V3, pole: V3, hi: Muscle[], eq: (s: Skel) => Shapes): Anim => ({
   cam: [42, 20], hi, frames: [F({ ...LIE, aR: reach(LIE, high, pole) }, 1.1, 0.25), F({ ...LIE, aR: low }, 0.9, 0.2)], eq: (s) => [FLAT_BENCH, eq(s)],
 });
-const PRESS_POLE: V3 = [0.35, -1, 0.75];
+export const PRESS_POLE: V3 = [0.35, -1, 0.75];
 export const benchBarbell = benchPress(ik(-33, 55, 26, PRESS_POLE), [-47, 98.5, 26], PRESS_POLE, ['chest', 'triceps', 'delts'], (s) => [rack(-64, 100), barbell(hands(s), 14)]);
 export const benchDumbbell = benchPress(ik(-35, 57, 30, PRESS_POLE), [-47, 98.8, 17], PRESS_POLE, ['chest', 'triceps', 'delts'], (s) => dumbbells(s, Z));
 export const closeGripBench = benchPress(ik(-31, 55.5, 17, [0.5, -1, 0.42]), [-46, 99, 17], [0.5, -1, 0.42], ['triceps', 'chest', 'delts'], (s) => [rack(-64, 100), barbell(hands(s), 14)]);
 
-const INC = { hip: [0, 44] as [number, number], t: -55, lR: foot(37, 5, 17) };
-const incRig = (s: Skel): Shapes => [seat(2, SEAT, 26), pad(at(s.hip, [s.pelvis.U, 34], [s.pelvis.D, -7.7]), s.pelvis.U, s.pelvis.D, 62, 24, 6), rod(at(s.hip, [s.pelvis.U, 40], [s.pelvis.D, -15]), [-34, 0, 0], 2.4, 'eq', -60), rod([-44, 1.5, 0], [8, 1.5, 0], 2.4, 'eq', -60)];
-const incline = (low: IK, high: V3, eq: (s: Skel) => Shapes): Anim => ({ cam: [42, 14], hi: ['chest', 'delts', 'triceps'], frames: [F({ ...INC, aR: reach(INC, high, [0.3, -1, 0.7]) }, 1.1, 0.25), F({ ...INC, aR: low }, 0.9, 0.2)], eq: (s) => [incRig(s), eq(s)] });
+export const INC = { hip: [0, 44] as [number, number], t: -55, lR: foot(37, 5, 17) };
+export const incRig = (s: Skel): Shapes => [seat(2, SEAT, 26), pad(at(s.hip, [s.pelvis.U, 34], [s.pelvis.D, -7.7]), s.pelvis.U, s.pelvis.D, 62, 24, 6), rod(at(s.hip, [s.pelvis.U, 40], [s.pelvis.D, -15]), [-34, 0, 0], 2.4, 'eq', -60), rod([-44, 1.5, 0], [8, 1.5, 0], 2.4, 'eq', -60)];
+export const incline = (low: IK, high: V3, eq: (s: Skel) => Shapes): Anim => ({ cam: [42, 14], hi: ['chest', 'delts', 'triceps'], frames: [F({ ...INC, aR: reach(INC, high, [0.3, -1, 0.7]) }, 1.1, 0.25), F({ ...INC, aR: low }, 0.9, 0.2)], eq: (s) => [incRig(s), eq(s)] });
 export const inclinePress = incline(ik(-25, 81, 27, [0.3, -1, 0.7]), [-36, 126, 26], (s) => [rack(-60, 128), barbell(hands(s), 14)]);
 export const inclineDumbbell = incline(ik(-26, 82, 31, [0.3, -1, 0.7]), [-36, 126.6, 17], (s) => dumbbells(s, Z));
 export const inclineMachine = incline(ik(-23, 82, 29, [0.3, -1, 0.7]), [-22, 121, 24], (s) => [
   rod([26, 0, -42], [26, 60, -42], 2.4, 'eq', -60), rod([26, 0, 42], [26, 60, 42], 2.4, 'eq', -60),
   both((k) => { const h = k > 0 ? s.armR.c : s.armL.c; return lever([26, 60, k * 42], h, Z, [h[0], h[1], k * 42]); }),
 ]);
-const DEC = { hip: [0, 60] as [number, number], t: -105, look: 6, lR: fk(dir(75, 6), dir(176)), f: 72 };
-const decRig = (s: Skel): Shapes => {
+export const DEC = { hip: [0, 60] as [number, number], t: -105, look: 6, lR: fk(dir(75, 6), dir(176)), f: 72 };
+export const decRig = (s: Skel): Shapes => {
   const u = dir(75);
   const n = dir(-15);
   const c = at(s.hip, [n, -7.8], [u, -17]);
   return [pad(c, u, n, 92, 24, 6), rod(at(c, [u, 38], [n, -6]), [28, 0, 0], 2.4, 'eq', -60), rod(at(c, [u, -34], [n, -6]), [-46, 0, 0], 2.4, 'eq', -60), roller(at(mid(s.legR.c, s.legL.c), [X, 8.5], [Y, 5]), 20, 4), rod(at(mid(s.legR.c, s.legL.c), [X, 8.5], [Y, 5]), at(c, [u, 45], [n, -3]), 1.8)];
 };
-const decline = (low: IK, high: V3, eq: (s: Skel) => Shapes): Anim => ({ cam: [42, 18], hi: ['chest', 'triceps'], frames: [F({ ...DEC, aR: reach(DEC, high, [0.35, -1, 0.7]) }, 1.1, 0.25), F({ ...DEC, aR: low }, 0.9, 0.2)], eq: (s) => [decRig(s), eq(s)] });
+export const decline = (low: IK, high: V3, eq: (s: Skel) => Shapes): Anim => ({ cam: [42, 18], hi: ['chest', 'triceps'], frames: [F({ ...DEC, aR: reach(DEC, high, [0.35, -1, 0.7]) }, 1.1, 0.25), F({ ...DEC, aR: low }, 0.9, 0.2)], eq: (s) => [decRig(s), eq(s)] });
 export const declinePress = decline(ik(-28, 64, 26, [0.35, -1, 0.7]), [-42, 102.5, 26], (s) => [rack(-66, 104), barbell(hands(s), 14)]);
 export const declineDumbbell = decline(ik(-29, 65, 30, [0.35, -1, 0.7]), [-42, 102.8, 17], (s) => dumbbells(s, Z));
 export const declineMachine = decline(ik(-27, 65, 29, [0.35, -1, 0.7]), [-36, 101, 24], (s) => [
@@ -623,14 +624,14 @@ export const tricepExtBoth: Anim = {
   frames: there({ ...STAND, aR: fk([0.1, 0.98, -0.1], [-0.77, -0.56, -0.3]) }, { ...STAND, aR: fk([0.04, 0.99, -0.14], [-0.02, 0.96, -0.28]) }, 0.9, 0.35, 1.1),
   eq: hangingDb,
 };
-const ON_HIP = ik(3, 83, 16, [-0.3, 0, 1]);
+export const ON_HIP = ik(3, 83, 16, [-0.3, 0, 1]);
 export const tricepExtSingle: Anim = {
   ...tricepExtBoth,
   cam: [48, 10],
   frames: there({ ...STAND, aL: ON_HIP, aR: fk([0.08, 0.99, 0.02], [-0.72, -0.6, -0.34]) }, { ...STAND, aL: ON_HIP, aR: fk([0.03, 0.99, -0.02], [-0.03, 0.99, -0.05]) }, 0.9, 0.35, 1.1),
   eq: (s) => dumbbell(s.armR.c, across(s.armR, [0.3, 0, 1])),
 };
-const OVER = { ...STAGGER, t: 20, look: -8 };
+export const OVER = { ...STAGGER, t: 20, look: -8 };
 export const tricepExtCable: Anim = {
   cam: [28, 10],
   hi: ['triceps'],
@@ -638,12 +639,12 @@ export const tricepExtCable: Anim = {
   eq: (s) => [tower(-78, 0), pulley([-72, 150, 0]), rope(s, [-72, 150, 0], 16)],
 };
 
-const DIP_Y = 103;
-const dip = (legs: FK, f: number): Frame[] => [
+export const DIP_Y = 103;
+export const dip = (legs: FK, f: number): Frame[] => [
   F({ hip: [-4.7, 110.8], t: 9, lR: legs, f, aR: ik(3, DIP_Y, 22, [-1, 0.1, 0.25]) }, 1, 0.25),
   F({ hip: [-5, 91.5], t: 26, look: -8, lR: legs, f, aR: ik(3, DIP_Y, 22, [-1, 0.3, 0.25]) }, 0.95, 0.2),
 ];
-const dipBars: Shapes = both((k) => [rod([-34, DIP_Y - 4, k * 22], [36, DIP_Y - 4, k * 22], 1.8), rod([-30, 0, k * 22], [-30, DIP_Y - 4, k * 22], 2.2, 'eq', -60), rod([32, 0, k * 22], [32, DIP_Y - 4, k * 22], 2.2, 'eq', -60)]);
+export const dipBars: Shapes = both((k) => [rod([-34, DIP_Y - 4, k * 22], [36, DIP_Y - 4, k * 22], 1.8), rod([-30, 0, k * 22], [-30, DIP_Y - 4, k * 22], 2.2, 'eq', -60), rod([32, 0, k * 22], [32, DIP_Y - 4, k * 22], 2.2, 'eq', -60)]);
 export const dips: Anim = { cam: [35, 10], hi: ['triceps', 'chest', 'delts'], frames: dip(fk(dir(186), dir(262)), 230), eq: () => dipBars };
 export const dipsAssisted: Anim = {
   ...dips,
@@ -660,14 +661,14 @@ export const benchDips: Anim = {
   eq: () => [block([-18, SEAT - 3, 0], X, Y, [22, 6, 84]), both((k) => rod([-18, 0, k * 32], [-18, 30, k * 32], 2, 'eq', -65))],
 };
 
-const PD_ELBOW = dir(172, 2);
-const pushdown = (z: number, zEnd: number, eq: (s: Skel) => Shapes, aL?: IK): Anim => ({
+export const PD_ELBOW = dir(172, 2);
+export const pushdown = (z: number, zEnd: number, eq: (s: Skel) => Shapes, aL?: IK): Anim => ({
   cam: [35, 10],
   hi: ['triceps'],
   frames: there({ ...STAND, t: 7, aL, aR: fk(PD_ELBOW, dir(72, z)) }, { ...STAND, t: 7, aL, aR: fk(PD_ELBOW, dir(166, zEnd)) }, 0.8, 0.35, 0.9),
   eq: (s) => [tower(58, 0), pulley([48, 186, 0]), rod([48, 190, 0], [58, 190, 0], 2), eq(s)],
 });
-const HIGH: V3 = [48, 184, 0];
+export const HIGH: V3 = [48, 184, 0];
 export const pushDown = pushdown(-10, -10, (s) => cableBar(s, HIGH, 6));
 export const pushDownRope = pushdown(-20, -3, (s) => rope(s, HIGH, 20));
 export const pushDownSingle = pushdown(-14, -8, (s) => stirrup(s.armR.c, HIGH), ON_HIP);
@@ -678,7 +679,7 @@ export const skullCrusher: Anim = {
   frames: [F({ ...LIE, aR: fk(dir(-10, -1), dir(-7, -3)) }, 1.1, 0.25), F({ ...LIE, aR: fk(dir(-12, -1), dir(-134, -3)) }, 0.9, 0.2)],
   eq: (s) => [FLAT_BENCH, ezBar(hands(s))],
 };
-const KICK = { ...HINGE, lL: foot(8, 5, 9), aL: ik(14, 50, 11, [-1, 0.2, 0.5]) };
+export const KICK = { ...HINGE, lL: foot(8, 5, 9), aL: ik(14, 50, 11, [-1, 0.2, 0.5]) };
 export const kickback: Anim = {
   cam: [28, 12],
   hi: ['triceps'],
@@ -689,15 +690,15 @@ export const kickback: Anim = {
 /* ============================== LEGS ============================== */
 
 /** Feet a little wider than the hips, knees over the toes */
-const SQ_FOOT = foot(0, 5, 14, [1, 0, 0.42]);
-const SQ = { lR: SQ_FOOT, to: 18 };
+export const SQ_FOOT = foot(0, 5, 14, [1, 0, 0.42]);
+export const SQ = { lR: SQ_FOOT, to: 18 };
 export const squat: Anim = {
   cam: [42, 10],
   hi: ['quads', 'glutes'],
   frames: [F({ hip: [2, 79.5], t: 2, ...SQ, aR: fk(dir(150, 4), dir(120, -12)) }, 1.1, 0.2), F({ hip: [-19, 35], t: 36, look: -14, ...SQ, aR: fk(dir(88, 2), dir(86, -14)) }, 1, 0.2)],
 };
-const BACK_GRIP = ck(-2, -8.5, 34, [-1, -0.35, 0.1]);
-const backBar = (s: Skel): V3 => at(s.sc, [s.chest.D, -8.9], [s.chest.U, -0.5]);
+export const BACK_GRIP = ck(-2, -8.5, 34, [-1, -0.35, 0.1]);
+export const backBar = (s: Skel): V3 => at(s.sc, [s.chest.D, -8.9], [s.chest.U, -0.5]);
 export const squatBarbell: Anim = {
   ...squat,
   frames: [F({ hip: [3, 79.5], t: 11, ...SQ, aR: BACK_GRIP }, 1.2, 0.25), F({ hip: [-18, 36], t: 39, look: -14, ...SQ, aR: BACK_GRIP }, 1, 0.2)],
@@ -711,11 +712,11 @@ export const squatSmith: Anim = {
     return [barbell([4, b[1], 0], 15, Z, 70), both((k) => [rod([4, 0, k * 42], [4, 190, k * 42], 1.6, 'eq', -60), rod([-22, 1.5, k * 42], [26, 1.5, k * 42], 2.2, 'eq', -60)]), rod([4, 190, -42], [4, 190, 42], 2, 'eq', -60)];
   },
 };
-const GOB = ck(-10, 15.5, 5, [-1, 0.25, 0.25]);
-const goblet = (eq: (s: Skel) => Shapes): Anim => ({ ...squat, frames: [F({ hip: [0, 79.5], t: 2, ...SQ, aR: GOB }, 1.1, 0.2), F({ hip: [-15, 34.5], t: 22, look: -6, ...SQ, aR: GOB }, 1, 0.2)], eq });
+export const GOB = ck(-10, 15.5, 5, [-1, 0.25, 0.25]);
+export const goblet = (eq: (s: Skel) => Shapes): Anim => ({ ...squat, frames: [F({ hip: [0, 79.5], t: 2, ...SQ, aR: GOB }, 1.1, 0.2), F({ hip: [-15, 34.5], t: 22, look: -6, ...SQ, aR: GOB }, 1, 0.2)], eq });
 export const squatGobletDb = goblet(hangingDb);
 export const squatGobletKb = goblet((s) => kettlebell(at(hands(s), [X, 1]), [0.12, -1, 0]));
-const RACKED = ck(7, 11.5, 26.5, [-0.7, 1, 0.1]);
+export const RACKED = ck(7, 11.5, 26.5, [-0.7, 1, 0.1]);
 export const squatFront: Anim = {
   ...squat,
   frames: [F({ hip: [0, 79.5], t: 3, ...SQ, aR: RACKED }, 1.2, 0.25), F({ hip: [-15, 34.5], t: 24, look: -8, ...SQ, aR: RACKED }, 1, 0.2)],
@@ -728,15 +729,15 @@ export const squatBox: Anim = {
 };
 
 /* lunges: both knees near 90°, front shin upright, trunk tall */
-const deep = (x: number): Pose => ({ hip: [x, 45.5], t: 4, aR: HANG, lR: foot(x + 34, 5, 9), lL: foot(x - 42, 14.5, 9, [0.3, -1, 0]), f: 90, fL: 158 });
-const swap = (p: Pose): Pose => ({ ...p, lR: p.lL!, lL: p.lR, f: p.fL, fL: p.f, aR: p.aL ?? p.aR, aL: p.aL ? p.aR : undefined });
-const lungeUp: Pose = { hip: [1, 79.9], t: 0, aR: HANG, lR: foot(0, 5, 9), lL: foot(0, 5, 9), f: 90, fL: 90 };
+export const deep = (x: number): Pose => ({ hip: [x, 45.5], t: 4, aR: HANG, lR: foot(x + 34, 5, 9), lL: foot(x - 42, 14.5, 9, [0.3, -1, 0]), f: 90, fL: 158 });
+export const swap = (p: Pose): Pose => ({ ...p, lR: p.lL!, lL: p.lR, f: p.fL, fL: p.f, aR: p.aL ?? p.aR, aL: p.aL ? p.aR : undefined });
+export const lungeUp: Pose = { hip: [1, 79.9], t: 0, aR: HANG, lR: foot(0, 5, 9), lL: foot(0, 5, 9), f: 90, fL: 90 };
 /** the back foot stays planted on its toes while the front foot steps out */
-const fwdMid: Pose = { hip: [18, 74], t: 3, aR: HANG, lR: foot(44, 15, 9), lL: foot(5, 9, 9), f: 80, fL: 118 };
-const fwdDeep = deep(50.6);
-const revMid: Pose = { hip: [-6, 75], t: 5, aR: HANG, lR: foot(0, 5, 9), lL: foot(-40, 18, 9), f: 90, fL: 140 };
-const revDeep = deep(-34);
-const lunge = (m: Pose, d: Pose, eq?: Anim['eq']): Anim => ({
+export const fwdMid: Pose = { hip: [18, 74], t: 3, aR: HANG, lR: foot(44, 15, 9), lL: foot(5, 9, 9), f: 80, fL: 118 };
+export const fwdDeep = deep(50.6);
+export const revMid: Pose = { hip: [-6, 75], t: 5, aR: HANG, lR: foot(0, 5, 9), lL: foot(-40, 18, 9), f: 90, fL: 140 };
+export const revDeep = deep(-34);
+export const lunge = (m: Pose, d: Pose, eq?: Anim['eq']): Anim => ({
   cam: [30, 10],
   hi: ['quads', 'glutes', 'hamstrings'],
   frames: [F(lungeUp, 0.45, 0.2), F(m, 0.5), F(d, 0.5, 0.25), F(m, 0.45), F(lungeUp, 0.45, 0.2), F(swap(m), 0.5), F(swap(d), 0.5, 0.25), F(swap(m), 0.45)],
@@ -746,12 +747,12 @@ export const lungeForward = lunge(fwdMid, fwdDeep);
 export const lungeDumbbell = lunge(fwdMid, fwdDeep, (s) => dumbbells(s, X));
 export const lungeReverse = lunge(revMid, revDeep);
 export const splitSquat: Anim = { ...lungeForward, frames: [F({ ...deep(0), hip: [-2, 71], t: 2 }, 1.1, 0.2), F(deep(0), 1, 0.25)] };
-const walkMid: Pose = { hip: [0, 78], t: 3, aR: HANG, lR: foot(-2, 5, 9), lL: foot(2, 26, 9), f: 90, fL: 110 };
+export const walkMid: Pose = { hip: [0, 78], t: 3, aR: HANG, lR: foot(-2, 5, 9), lL: foot(2, 26, 9), f: 90, fL: 110 };
 export const lungeWalking: Anim = { ...lungeForward, frames: [F(deep(0), 0.6, 0.2), F(walkMid, 0.6, 0.05), F(swap(deep(0)), 0.6, 0.2), F(swap(walkMid), 0.6, 0.05)] };
 
-const PRESS_DIR: V3 = unit([1, 1, 0]);
-const PLATE_UP: V3 = unit([-1, 1, 0]);
-const LP = { hip: [0, 32] as [number, number], t: -42, f: -45, aR: ik(2, 30, 21, [-1, 0.2, 0.4]) };
+export const PRESS_DIR: V3 = unit([1, 1, 0]);
+export const PLATE_UP: V3 = unit([-1, 1, 0]);
+export const LP = { hip: [0, 32] as [number, number], t: -42, f: -45, aR: ik(2, 30, 21, [-1, 0.2, 0.4]) };
 export const legPress: Anim = {
   cam: [32, 14],
   hi: ['quads', 'glutes'],
@@ -770,7 +771,7 @@ export const legPress: Anim = {
 };
 
 /** Roller resting on the shin or behind the ankle: k = 1 behind, -1 in front */
-const shinRoller = (s: Skel, k: 1 | -1, one = false): Shapes => {
+export const shinRoller = (s: Skel, k: 1 | -1, one = false): Shapes => {
   const m = (a: V3, b: V3) => (one ? a : mid(a, b));
   const kn = m(s.legR.b, s.legL.b);
   const an = m(s.legR.c, s.legL.c);
@@ -780,7 +781,7 @@ const shinRoller = (s: Skel, k: 1 | -1, one = false): Shapes => {
   const zs = one ? [an[2] + 9] : [22, -22];
   return [roller(r, one ? 8 : 20, 4.4), zs.map((z) => [rod([kn[0], kn[1], z], [r[0], r[1], z], 1.8), disc([kn[0], kn[1], z], Z, 4.5, 3)])];
 };
-const LEG_SEAT = 42;
+export const LEG_SEAT = 42;
 export const legCurl: Anim = {
   cam: [32, 12],
   hi: ['hamstrings'],
@@ -793,14 +794,14 @@ export const legExtension: Anim = {
   frames: there({ hip: [0, 50], t: -8, aR: ik(6, 47, 20, [-1, 0.2, 0.4]), lR: fk(dir(91), dir(190)), f: 95 }, { hip: [0, 50], t: -8, aR: ik(6, 47, 20, [-1, 0.2, 0.4]), lR: fk(dir(91), dir(94)), f: 8 }),
   eq: (s) => [seat(6, LEG_SEAT, 44, 30), backPad(s, 50), shinRoller(s, -1), both((k) => [rod([6, 47, k * 20 - 4], [6, 47, k * 20 + 4], 1.8), rod([6, 47, k * 20], [6, 38, k * 15], 1.5)])],
 };
-const PRONE = { hip: [0, 47] as [number, number], t: 88, look: -20, aR: ik(56, 26, 17, [0.2, 0.3, 1]) };
+export const PRONE = { hip: [0, 47] as [number, number], t: 88, look: -20, aR: ik(56, 26, 17, [0.2, 0.3, 1]) };
 export const legCurlLying: Anim = {
   cam: [-22, 16],
   hi: ['hamstrings'],
   frames: there({ ...PRONE, lR: fk(dir(269), dir(265)), f: 180 }, { ...PRONE, lR: fk(dir(269), dir(369)), f: 280 }),
   eq: (s) => [pad([18, 39, 0], X, Y, 100, 26, 6), rod([-16, 0, 0], [-16, 33, 0], 2.6, 'eq', -65), rod([52, 0, 0], [52, 33, 0], 2.6, 'eq', -65), rod([-34, 1.5, 0], [64, 1.5, 0], 2.4, 'eq', -65), both((k) => [rod([50, 26, k * 17], [62, 26, k * 17], 1.8), rod([52, 26, k * 17], [52, 33, k * 10], 1.6)]), shinRoller(s, 1)],
 };
-const ONE_LEG = { hip: [0, 80.5] as [number, number], t: 14, lL: foot(0, 5.6, 9), fL: 90, aR: ik(42, 102, 15, [-0.3, -1, 0.4]) };
+export const ONE_LEG = { hip: [0, 80.5] as [number, number], t: 14, lL: foot(0, 5.6, 9), fL: 90, aR: ik(42, 102, 15, [-0.3, -1, 0.4]) };
 export const legCurlStanding: Anim = {
   cam: [25, 12],
   hi: ['hamstrings'],
@@ -808,7 +809,7 @@ export const legCurlStanding: Anim = {
   eq: (s) => [rod([46, 0, 0], [46, 104, 0], 2.8, 'eq', -60), rod([42, 102, -20], [42, 102, 20], 1.8), rod([42, 102, 0], [46, 102, 0], 2), pad([6.5, 50, 0], Y, [-1, 0, 0], 20, 34, 6, 0), rod([12, 50, 0], [46, 50, 0], 2, 'eq', -60), pad([14.5, 106, 0], dir(14), dir(-76), 22, 26, 6, 0), rod([20, 102, 0], [46, 96, 0], 2, 'eq', -60), rod([0, 1.5, 0], [60, 1.5, 0], 2.4, 'eq', -60), shinRoller(s, 1, true)],
 };
 
-const hipMachine = (outer: boolean): Anim => {
+export const hipMachine = (outer: boolean): Anim => {
   const base = { hip: [0, 44] as [number, number], t: -8, aR: ik(-6, 49, 20, [-1, 0.2, 0.4]) };
   const narrow: Pose = { ...base, lR: fk(flat(6, 0), [0.05, -1, 0.02]) };
   const wide: Pose = { ...base, lR: fk(flat(42, 0), [0.05, -1, 0.02]) };
@@ -831,16 +832,16 @@ const hipMachine = (outer: boolean): Anim => {
     ],
   };
 };
-const dotZ = (v: V3) => v[2];
+export const dotZ = (v: V3) => v[2];
 export const hipAdductor = hipMachine(false);
 export const hipAbductor = hipMachine(true);
 
 /** Ankle position when the foot tips over a fixed ball of the foot */
-const tiptoe = (bx: number, floor: number, z: number, f: number, pole?: V3): IK => {
+export const tiptoe = (bx: number, floor: number, z: number, f: number, pole?: V3): IK => {
   const p = at([bx, floor + 2.5, 0], [dir(f + 90), -2.5], [dir(f), -10]);
   return foot(p[0], p[1], z, pole);
 };
-const calf = (floor: number, low: number, high: number, extra: (rise: number) => Partial<Pose>): Frame[] => {
+export const calf = (floor: number, low: number, high: number, extra: (rise: number) => Partial<Pose>): Frame[] => {
   const at0 = (f: number): Pose => {
     const a = tiptoe(10, floor, 8, f);
     const base = { hip: [a.p[0] + 1, a.p[1] + 74.6] as [number, number], t: 0, lR: a, f, aR: HANG };
@@ -863,7 +864,7 @@ export const calfRaiseSingle: Anim = {
   frames: calf(14, 72, 136, (y) => ({ aL: ik(33, 104 + (y - 14) * 0.2, 16, [-1, -0.4, 0.3]), lL: fk(dir(172), dir(236)), fL: 160 })),
   eq: (s) => [boxStep(4, 34, 14, 50), rod([33, 0, -34], [33, 106, -34], 2.2, 'eq', -60), rod([33, 106, -34], [33, 106, -8], 2, 'eq', -60), dumbbell(s.armR.c, across(s.armR, X))],
 };
-const seatedCalf = (f: number): Pose => {
+export const seatedCalf = (f: number): Pose => {
   const a = tiptoe(46, 14, 10, f);
   return { hip: [0, 52], t: 2, lR: a, f, aR: ik(13, 61.5, 13, [-1, -0.3, 0.6]) };
 };
@@ -898,16 +899,16 @@ export const gluteBridge: Anim = {
     0.9, 0.5, 1,
   ),
 };
-const BSS = { lR: foot(26, 5, 9), lL: foot(-37, 42, 9, [0.25, -1, 0]), f: 90, fL: 262, aR: HANG };
+export const BSS = { lR: foot(26, 5, 9), lL: foot(-37, 42, 9, [0.25, -1, 0]), f: 90, fL: 262, aR: HANG };
 export const bulgarianSplitSquat: Anim = {
   cam: [32, 12],
   hi: ['quads', 'glutes'],
   frames: [F({ hip: [8, 76], t: 6, ...BSS }, 1.1, 0.25), F({ hip: [-6, 47], t: 14, ...BSS }, 1, 0.2)],
   eq: (s) => [block([-51, SEAT - 3, 0], X, Y, [24, 6, 72]), both((k) => rod([-51, 0, k * 28], [-51, 30, k * 28], 2, 'eq', -65)), dumbbells(s, X)],
 };
-const STEP = 32;
-const su = (hip: [number, number], t: number, lL: IK, fL: number, sw: number): Pose => ({ hip, t, lR: foot(20, STEP + 5, 9), lL, f: 90, fL, aR: fk(dir(180 + sw, 3), dir(150 + sw, 0)), aL: fk(dir(180 - sw, 3), dir(150 - sw, 0)) });
-const stepFrames: Frame[] = [
+export const STEP = 32;
+export const su = (hip: [number, number], t: number, lL: IK, fL: number, sw: number): Pose => ({ hip, t, lR: foot(20, STEP + 5, 9), lL, f: 90, fL, aR: fk(dir(180 + sw, 3), dir(150 + sw, 0)), aL: fk(dir(180 - sw, 3), dir(150 - sw, 0)) });
+export const stepFrames: Frame[] = [
   F(su([-9, 77.5], 8, foot(-14, 5, 9), 90, 0), 0.55, 0.2),
   F(su([5, 89], 20, foot(-17, 19, 9), 135, 14), 0.45),
   F(su([16, 104], 8, foot(-2, 49, 9), 118, 20), 0.45),
@@ -920,11 +921,11 @@ export const stepUpDumbbell: Anim = { ...stepUp, frames: stepFrames.map((f) => (
 
 /* ============================== CORE ============================== */
 
-const plankAt = (deg: number): Pose => ({ ...line(0, 13.8, deg), lR: foot(0, 13.8, 7, [0.2, -1, 0]), f: TOES, look: -4, aR: fk([0, -1, 0], [1, 0, -0.18]) });
+export const plankAt = (deg: number): Pose => ({ ...line(0, 13.8, deg), lR: foot(0, 13.8, 7, [0.2, -1, 0]), f: TOES, look: -4, aR: fk([0, -1, 0], [1, 0, -0.18]) });
 export const plank: Anim = { cam: [35, 12], hi: ['core', 'glutes'], frames: [F(plankAt(8.9), 1.3, 0.8), F({ ...plankAt(8.9), curl: 2 }, 1.3, 0.8)] };
-const SIDE = 72.8;
-const sideDown: V3 = [0, -Math.cos((SIDE * Math.PI) / 180), -Math.sin((SIDE * Math.PI) / 180)];
-const sidePose = (aL: Pose['aL']): Pose => ({
+export const SIDE = 72.8;
+export const sideDown: V3 = [0, -Math.cos((SIDE * Math.PI) / 180), -Math.sin((SIDE * Math.PI) / 180)];
+export const sidePose = (aL: Pose['aL']): Pose => ({
   hip: [0, 34.2, 0], t: 0, side: SIDE,
   lR: fk(sideDown), lL: fk([0, sideDown[1] - 0.1, -sideDown[2]]), f: 90,
   aR: fk([0, -1, 0], [1, 0, 0.05]), aL,
@@ -934,8 +935,8 @@ export const sidePlank: Anim = {
   hi: ['core', 'abductors'],
   frames: [F(sidePose(fk([0.26, -0.36, 0.9], [0.26, -0.36, 0.9])), 1.1, 0.7), F(sidePose(fk([0, 1, 0.02])), 1.1, 0.8)],
 };
-const LEG_BAR = 197;
-const hang = (p: Partial<Pose>): Pose => ({ hip: [0, 90], t: 0, sh: 3, lR: fk(dir(180)), f: 150, aR: ik(0, LEG_BAR, 20, [-0.3, 0, 1]), ...p });
+export const LEG_BAR = 197;
+export const hang = (p: Partial<Pose>): Pose => ({ hip: [0, 90], t: 0, sh: 3, lR: fk(dir(180)), f: 150, aR: ik(0, LEG_BAR, 20, [-0.3, 0, 1]), ...p });
 export const hangingLegRaise: Anim = {
   cam: [35, 8],
   hi: ['core'],
@@ -946,8 +947,8 @@ export const hangingKneeRaise: Anim = {
   ...hangingLegRaise,
   frames: there(hang({}), hang({ hip: [6, 91], t: -20, curl: 16, lR: fk(dir(75), dir(170)), f: 100 }), 1, 0.4, 1.1),
 };
-const CRUNCH_HANDS = ck(20, 14, 12, [-0.4, 1, 0.25]);
-const CR_PULLEY: V3 = [74, 186, 0];
+export const CRUNCH_HANDS = ck(20, 14, 12, [-0.4, 1, 0.25]);
+export const CR_PULLEY: V3 = [74, 186, 0];
 export const cableCrunch: Anim = {
   cam: [25, 10],
   hi: ['core'],
@@ -958,19 +959,19 @@ export const cableCrunch: Anim = {
   ),
   eq: (s) => [tower(84, 0), rod([74, 190, 0], [84, 190, 0], 2), pulley(CR_PULLEY), rope(s, CR_PULLEY, 18)],
 };
-const TWIST = { hip: [0, 9.3] as [number, number], t: -38, curl: 8, lR: foot(42, 5.5, 9, [0.3, 1, 0]), f: 84, aR: ck(-15, 17, 11, [-1, 0.2, 0.6]) };
+export const TWIST = { hip: [0, 9.3] as [number, number], t: -38, curl: 8, lR: foot(42, 5.5, 9, [0.3, 1, 0]), f: 84, aR: ck(-15, 17, 11, [-1, 0.2, 0.6]) };
 export const russianTwist: Anim = {
   cam: [58, 16],
   hi: ['core'],
   frames: [F({ ...TWIST, tw: 40 }, 0.95, 0.2), F({ ...TWIST, tw: -40 }, 0.95, 0.2)],
   eq: (s) => plate(hands(s), s.chest.D, 10.5),
 };
-const BUG = { hip: [0, 9.3] as [number, number], t: -90, look: 3 };
-const UP = fk([0, 1, 0]);
-const OVERHEAD = fk([-1, 0.12, 0.05]);
-const TABLE = fk([0, 1, 0], [1, 0, 0]);
-const LONG = fk([1, 0.16, 0], [1, 0.1, 0]);
-const bug: Pose = { ...BUG, aR: UP, aL: UP, lR: TABLE, lL: TABLE, f: 0, fL: 0 };
+export const BUG = { hip: [0, 9.3] as [number, number], t: -90, look: 3 };
+export const UP = fk([0, 1, 0]);
+export const OVERHEAD = fk([-1, 0.12, 0.05]);
+export const TABLE = fk([0, 1, 0], [1, 0, 0]);
+export const LONG = fk([1, 0.16, 0], [1, 0.1, 0]);
+export const bug: Pose = { ...BUG, aR: UP, aL: UP, lR: TABLE, lL: TABLE, f: 0, fL: 0 };
 export const deadBug: Anim = {
   cam: [35, 16],
   hi: ['core'],
@@ -985,15 +986,15 @@ export const crunch: Anim = {
     0.9, 0.4, 1,
   ),
 };
-const FOURS: Pose = { hip: [0, 43.5], t: 70, look: -10, lR: fk([0, -1, 0], [-1, 0, 0]), lL: fk([0, -1, 0], [-1, 0, 0]), f: 270, fL: 270, aR: ik(45, 3.5, 16, [-1, 0, 0.2]), aL: ik(45, 3.5, 16, [-1, 0, 0.2]) };
-const REACH = fk([0.97, 0.22, 0.05]);
-const KICKED = fk([-0.99, 0.02, 0], [-1, 0.04, 0]);
+export const FOURS: Pose = { hip: [0, 43.5], t: 70, look: -10, lR: fk([0, -1, 0], [-1, 0, 0]), lL: fk([0, -1, 0], [-1, 0, 0]), f: 270, fL: 270, aR: ik(45, 3.5, 16, [-1, 0, 0.2]), aL: ik(45, 3.5, 16, [-1, 0, 0.2]) };
+export const REACH = fk([0.97, 0.22, 0.05]);
+export const KICKED = fk([-0.99, 0.02, 0], [-1, 0.04, 0]);
 export const birdDog: Anim = {
   cam: [35, 14],
   hi: ['core', 'glutes', 'lowerBack'],
   frames: [F(FOURS, 1, 0.2), F({ ...FOURS, aR: REACH, lL: KICKED, fL: 195 }, 1, 0.6), F(FOURS, 1, 0.2), F({ ...FOURS, aL: REACH, lR: KICKED, f: 195 }, 1, 0.6)],
 };
-const wheelPose = (hx: number, hy: number, t: number, hand: V3): Pose => {
+export const wheelPose = (hx: number, hy: number, t: number, hand: V3): Pose => {
   return { hip: [hx, hy], t, curl: 6, look: -4, lR: foot(-37, 5.4, 8, [0.3, -1, 0]), f: 270, aR: ik(...hand, [-0.5, 0, 1]) };
 };
 export const abWheel: Anim = {
@@ -1003,7 +1004,7 @@ export const abWheel: Anim = {
   fix: onKnees(5.3),
   eq: (s) => { const h = hands(s); return [disc([h[0], 9, 0], Z, 9, 7), disc([h[0], 9, 0], Z, 4, 8, 'eq2'), rod([h[0], h[1], -16], [h[0], h[1], 16], 1.6)]; },
 };
-const PALLOF = { hip: [0, 77] as [number, number], t: 5, lR: foot(0, 5, 14, [1, 0, 0.2]) };
+export const PALLOF = { hip: [0, 77] as [number, number], t: 5, lR: foot(0, 5, 14, [1, 0, 0.2]) };
 export const pallofPress: Anim = {
   cam: [60, 14],
   hi: ['core'],
@@ -1014,11 +1015,11 @@ export const pallofPress: Anim = {
 /* ============================== CARDIO ============================== */
 
 /** One leg through a running stride; the other leg runs half a cycle later */
-const RUN: [number, number, number][] = [[17, 6, 84], [2, 5, 90], [-24, 12, 128], [-37, 36, 165], [-13, 41, 135], [17, 27, 92]];
-const HIPS = [78.5, 76.5, 79.5, 78.5, 76.5, 79.5];
-const DECK = 12;
-const arms = (ph: number): FK => { const a = 34 * Math.cos((ph * Math.PI) / 3); return fk(dir(180 + a, 6), dir(90 + a, -8)); };
-const stride = (i: number, lift: number): Pose => {
+export const RUN: [number, number, number][] = [[17, 6, 84], [2, 5, 90], [-24, 12, 128], [-37, 36, 165], [-13, 41, 135], [17, 27, 92]];
+export const HIPS = [78.5, 76.5, 79.5, 78.5, 76.5, 79.5];
+export const DECK = 12;
+export const arms = (ph: number): FK => { const a = 34 * Math.cos((ph * Math.PI) / 3); return fk(dir(180 + a, 6), dir(90 + a, -8)); };
+export const stride = (i: number, lift: number): Pose => {
   const r = RUN[i % 6];
   const l = RUN[(i + 3) % 6];
   return { hip: [0, HIPS[i] + lift], t: 7, tw: 7 * Math.cos((i * Math.PI) / 3), lR: foot(r[0], r[1] + lift, 7), lL: foot(l[0], l[1] + lift, 7), f: r[2], fL: l[2], aR: arms(i), aL: arms(i + 3) };
@@ -1034,8 +1035,8 @@ export const treadmill: Anim = {
   ],
 };
 /** Walking: one foot is always on the floor */
-const WALK: [number, number, number][] = [[21, 6.5, 74], [8, 5, 90], [-6, 5, 90], [-24, 11, 124], [-16, 14, 128], [8, 8, 92]];
-const walk = (i: number): Pose => {
+export const WALK: [number, number, number][] = [[21, 6.5, 74], [8, 5, 90], [-6, 5, 90], [-24, 11, 124], [-16, 14, 128], [8, 8, 92]];
+export const walk = (i: number): Pose => {
   const r = WALK[i % 6];
   const l = WALK[(i + 3) % 6];
   return { hip: [0, [77, 78.8, 78.8, 77, 78.8, 78.8][i]], t: 2, lR: foot(r[0], r[1], 8), lL: foot(l[0], l[1], 8), f: r[2], fL: l[2], aR: HANG };
@@ -1047,9 +1048,9 @@ export const farmersCarry: Anim = {
   eq: (s) => dumbbells(s, X),
 };
 
-const CRANK: V3 = [12, 34, 0];
-const pedalFoot = (deg: number): IK => { const a = (deg * Math.PI) / 180; return foot(CRANK[0] + 13 * Math.sin(a) - 5, CRANK[1] + 13 * Math.cos(a) + 5.5, 9, [1, 0.3, 0.05]); };
-const ride = (deg: number): Pose => ({ hip: [-11, 98], t: 30, look: -14, lR: pedalFoot(deg), lL: pedalFoot(deg + 180), f: 92, fL: 92, aR: ik(52, 114, 17, [-0.4, -1, 0.3]) });
+export const CRANK: V3 = [12, 34, 0];
+export const pedalFoot = (deg: number): IK => { const a = (deg * Math.PI) / 180; return foot(CRANK[0] + 13 * Math.sin(a) - 5, CRANK[1] + 13 * Math.cos(a) + 5.5, 9, [1, 0.3, 0.05]); };
+export const ride = (deg: number): Pose => ({ hip: [-11, 98], t: 30, look: -14, lR: pedalFoot(deg), lL: pedalFoot(deg + 180), f: 92, fL: 92, aR: ik(52, 114, 17, [-0.4, -1, 0.3]) });
 export const bike: Anim = {
   cam: [30, 8],
   hi: ['quads', 'glutes', 'calves'],
@@ -1064,7 +1065,7 @@ export const bike: Anim = {
   ],
 };
 
-const SKIP_LIFT = [6, 3.5, 0, 0, 0, 0, 0, 3.5, 6];
+export const SKIP_LIFT = [6, 3.5, 0, 0, 0, 0, 0, 3.5, 6];
 export const jumpRope: Anim = {
   cam: [55, 8],
   hi: ['calves', 'forearms'],
@@ -1076,16 +1077,16 @@ export const jumpRope: Anim = {
   eq: (s) => skipRope(s, s.p.a ?? 0),
 };
 
-const HAND_X = 30;
-const bpFeet = HAND_X - 113;
-const bStand: Pose = { ...STAND, aR: fk(dir(180, 4), dir(168, 2)) };
-const bSquat: Pose = { hip: [-20, 35], t: 66, look: -12, lR: foot(-2, 7.5, 9, [1, 0, 0.1]), f: 104, aR: ik(HAND_X, 3.5, 24, [-0.3, 0, 1]) };
+export const HAND_X = 30;
+export const bpFeet = HAND_X - 113;
+export const bStand: Pose = { ...STAND, aR: fk(dir(180, 4), dir(168, 2)) };
+export const bSquat: Pose = { hip: [-20, 35], t: 66, look: -12, lR: foot(-2, 7.5, 9, [1, 0, 0.1]), f: 104, aR: ik(HAND_X, 3.5, 24, [-0.3, 0, 1]) };
 /** both feet leave the floor between the squat and the plank */
-const bHop: Pose = { hip: [-30, 42], t: 74, look: -10, lR: foot(-52, 22, 9, [1, -0.6, 0.1]), f: 135, aR: ik(HAND_X, 3.5, 24, [-0.5, 0, 1]) };
-const bPlank: Pose = { ...line(bpFeet, 13.8, 21.6), lR: foot(bpFeet, 13.8, 8, [0.2, -1, 0]), f: TOES, look: -6, aR: ik(HAND_X, 3.5, 24, PU_POLE) };
-const bLow: Pose = { ...line(bpFeet, 13.8, 1.8), lR: foot(bpFeet, 13.8, 8, [0.2, -1, 0]), f: TOES, look: -8, aR: ik(HAND_X, 3.5, 24, PU_POLE) };
-const bJump: Pose = { hip: [2, 97], t: 0, lR: foot(0, 24, 9), f: 150, aR: fk([0.08, 1, 0.1]) };
-const bLoad: Pose = { hip: [-10, 62], t: 32, lR: foot(0, 5, 11), f: 90, aR: fk(dir(215, 4), dir(200, 0)) };
+export const bHop: Pose = { hip: [-30, 42], t: 74, look: -10, lR: foot(-52, 22, 9, [1, -0.6, 0.1]), f: 135, aR: ik(HAND_X, 3.5, 24, [-0.5, 0, 1]) };
+export const bPlank: Pose = { ...line(bpFeet, 13.8, 21.6), lR: foot(bpFeet, 13.8, 8, [0.2, -1, 0]), f: TOES, look: -6, aR: ik(HAND_X, 3.5, 24, PU_POLE) };
+export const bLow: Pose = { ...line(bpFeet, 13.8, 1.8), lR: foot(bpFeet, 13.8, 8, [0.2, -1, 0]), f: TOES, look: -8, aR: ik(HAND_X, 3.5, 24, PU_POLE) };
+export const bJump: Pose = { hip: [2, 97], t: 0, lR: foot(0, 24, 9), f: 150, aR: fk([0.08, 1, 0.1]) };
+export const bLoad: Pose = { hip: [-10, 62], t: 32, lR: foot(0, 5, 11), f: 90, aR: fk(dir(215, 4), dir(200, 0)) };
 export const burpee: Anim = {
   cam: [32, 10],
   hi: ['quads', 'chest', 'core', 'glutes'],

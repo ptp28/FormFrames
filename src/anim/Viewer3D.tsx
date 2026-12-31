@@ -19,7 +19,7 @@ const ROLE_VARS: Record<Role, string> = {
   eq: '--eq',
   eq2: '--eq2',
   cable: '--cable',
-  band: '--hi',
+  band: '--band',
   ground: '--ground',
   face: '--eq2',
 };

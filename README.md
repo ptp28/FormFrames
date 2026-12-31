@@ -13,8 +13,10 @@ To build a static site into `dist/`, run `npm run build`. The output works from 
 
 ## Where things live
 
-- `src/data/exercises.ts` holds the exercise list: names, sections, equipment tags, steps, tips and safety notes. A variant can carry its own steps and tips.
-- `src/anim/animations.ts` defines each animation as keyframe poses plus its equipment.
+- `src/data/exercises.ts` holds the exercise list: names, sections, steps, tips, safety notes and the main versions of each exercise.
+- `src/data/variants-upper.ts` and `src/data/variants-lower.ts` add further versions by exercise id. Each version has its own equipment, animation, steps and tips; an exercise's equipment tags are collected from its versions.
+- `src/data/types.ts` has the types and the list of equipment.
+- `src/anim/animations.ts` defines the main animations as keyframe poses plus their equipment. `variants-upper.ts` and `variants-lower.ts` beside it build the other versions, and `library.ts` exports them all.
 - `src/anim/engine.ts` is the small skeletal animation engine (forward and inverse kinematics). Poses are written in real 3D: x forward, y up, z out to the side, with the floor at 0. Hands and feet get a target plus the direction the elbow or knee points.
 - `src/anim/kit.ts` describes equipment as shapes that render as SVG in the cards and as meshes in 3D.
 - `src/anim/Viewer3D.tsx` is the rotatable three.js viewer in the details panel. It loads on demand, so the card grid stays light.

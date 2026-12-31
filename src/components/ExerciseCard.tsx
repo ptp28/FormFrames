@@ -12,7 +12,7 @@ import {
 } from '@fluentui/react-components';
 import { StarFilled, StarRegular } from '@fluentui/react-icons';
 import { AnimatedFigure } from '../anim/Figure';
-import type { Exercise } from '../data/exercises';
+import { versionFor, type Equipment, type Exercise } from '../data/exercises';
 import { EquipmentBadge } from './badges';
 
 const useStyles = makeStyles({
@@ -32,12 +32,14 @@ const useStyles = makeStyles({
   name: { lineHeight: tokens.lineHeightBase300 },
   muscles: { color: tokens.colorNeutralForeground3 },
   footer: { flexWrap: 'wrap', gap: tokens.spacingHorizontalXS, marginTop: 'auto' },
+  ways: { color: tokens.colorNeutralForeground3, marginLeft: 'auto' },
   star: { color: tokens.colorPaletteMarigoldForeground1 },
 });
 
 export function ExerciseCard({
   exercise,
   playing,
+  chosen,
   favorite,
   onToggleFavorite,
   onOpen,
@@ -45,16 +47,22 @@ export function ExerciseCard({
 }: {
   exercise: Exercise;
   playing: boolean;
+  /** equipment picked in the filter */
+  chosen: Equipment[];
   favorite: boolean;
   onToggleFavorite: (id: string) => void;
   onOpen: (e: Exercise) => void;
   index: number;
 }) {
   const s = useStyles();
+  // the picked equipment first, then as many as fit on a line or two
+  const tags = [...exercise.equipment].sort((a, b) => Number(chosen.includes(b)) - Number(chosen.includes(a)));
+  const shown = tags.slice(0, 3);
+  const ways = exercise.variants.length;
   return (
     <Card className={s.card} onClick={() => onOpen(exercise)} aria-label={`${exercise.name}. Open details`}>
       <CardPreview className={s.preview}>
-        <AnimatedFigure anim={exercise.variants[0].anim} playing={playing} title={`${exercise.name} animation`} offset={(index % 5) * 0.37} />
+        <AnimatedFigure anim={exercise.variants[versionFor(exercise, chosen)].anim} playing={playing} title={`${exercise.name} animation`} offset={(index % 5) * 0.37} />
       </CardPreview>
       <CardHeader
         header={
@@ -78,9 +86,15 @@ export function ExerciseCard({
         }
       />
       <CardFooter className={s.footer}>
-        {exercise.equipment.map((eq) => (
+        {shown.map((eq) => (
           <EquipmentBadge key={eq} value={eq} size="small" />
         ))}
+        {tags.length > shown.length && (
+          <Tooltip content={tags.slice(3).join(', ')} relationship="description">
+            <Caption1 className={s.muscles}>+{tags.length - shown.length}</Caption1>
+          </Tooltip>
+        )}
+        {ways > 1 && <Caption1 className={s.ways}>{ways} versions</Caption1>}
       </CardFooter>
     </Card>
   );

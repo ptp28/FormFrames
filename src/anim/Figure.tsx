@@ -43,6 +43,7 @@ export const VAR_STYLE = {
   '--halo': tokens.colorNeutralBackground1,
   '--eq': tokens.colorNeutralForeground3,
   '--eq2': tokens.colorNeutralBackground5,
+  '--band': tokens.colorPaletteMarigoldBorderActive,
   '--cable': tokens.colorNeutralForeground4,
   '--ground': tokens.colorNeutralStroke1,
 } as CSSProperties;
@@ -50,7 +51,7 @@ export const VAR_STYLE = {
 const W = 240;
 const H = 200;
 const D2R = Math.PI / 180;
-const TINT = { eq: 'var(--eq)', eq2: 'var(--eq2)', cable: 'var(--cable)', band: 'var(--hi)' } as const;
+const TINT = { eq: 'var(--eq)', eq2: 'var(--eq2)', cable: 'var(--cable)', band: 'var(--band)' } as const;
 export const DEFAULT_CAM: [number, number] = [35, 12];
 
 /** Screen axes for a card camera: right, up and toward the viewer. */

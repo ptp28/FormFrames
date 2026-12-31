@@ -504,6 +504,7 @@ function Shell({ dark, onToggleTheme, reducedMotion }: { dark: boolean; onToggle
                         index={i}
                         exercise={e}
                         playing={playing}
+                        chosen={equipment}
                         favorite={favorites.includes(e.id)}
                         onToggleFavorite={toggleFavorite}
                         onOpen={openExercise}
@@ -514,6 +515,7 @@ function Shell({ dark, onToggleTheme, reducedMotion }: { dark: boolean; onToggle
                   <ExerciseTable
                     items={g.items}
                     playing={playing}
+                    chosen={equipment}
                     favorites={favorites}
                     onToggleFavorite={toggleFavorite}
                     onOpen={openExercise}
@@ -531,6 +533,7 @@ function Shell({ dark, onToggleTheme, reducedMotion }: { dark: boolean; onToggle
 
       <ExerciseDrawer
         exercise={opened}
+        chosen={equipment}
         open={drawerOpen && !!opened}
         onClose={closeExercise}
         favorite={!!opened && favorites.includes(opened.id)}

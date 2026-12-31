@@ -158,3 +158,66 @@ export function skipRope(s: Skel, deg: number): Shapes {
   }
   return [path(pts), both((k) => { const h = k > 0 ? s.armR.c : s.armL.c; return rod(at(h, [Z, -4 * k]), at(h, [Z, 4 * k]), 1.5); })];
 }
+
+/* ----------------------------- bands, straps, balls, Smith machine, landmine ----------------------------- */
+
+export const bandLine = (...pts: V3[]): Shape => path(pts, 1, 'band');
+/** Band from one anchor to both hands */
+export const bandHands = (s: Skel, from: V3): Shapes => [ball(from, 2.6), bandLine(from, s.armR.c), bandLine(from, s.armL.c)];
+/** Band under both feet, one end in each hand */
+export const bandFeet = (s: Skel, x = 2, z = 9): Shapes => bandLine(s.armR.c, [x, 1.2, z], [x, 1.2, -z], s.armL.c);
+/** Band looped around both legs at the given points */
+export const loopBand = (r: V3, l: V3, off: number, along: V3): Shapes => {
+  const o = unit(sub(r, l));
+  const n = unit(cross(along, o));
+  const c = (p: V3, a: number, b: number) => at(p, [o, a * off], [n, b * off]);
+  const ring = [c(r, 0, 1), c(r, 0.75, 0.75), c(r, 1, 0), c(r, 0.75, -0.75), c(r, 0, -1), c(l, 0, -1), c(l, -0.75, -0.75), c(l, -1, 0), c(l, -0.75, 0.75), c(l, 0, 1), c(r, 0, 1)];
+  return path(ring, 1.3, 'band');
+};
+/** Suspension trainer: two straps from a high point to a handle in each hand */
+export const straps = (s: Skel, top: V3): Shapes => [
+  ball(top, 2.6),
+  both((k) => { const a = k > 0 ? s.armR : s.armL; const h = across(a, Y); return [rod(top, a.c, 0.8), rod(at(a.c, [h, -6]), at(a.c, [h, 6]), 1.7)]; }),
+];
+/** Beam the straps hang from, on posts beside the figure */
+export const beam = (x: number, y: number, half = 60): Shapes => [rod([x, y, -half], [x, y, half], 2.2, 'eq', BACK), both((k) => rod([x, 0, k * half], [x, y, k * half], 2.4, 'eq', BACK))];
+export const bigBall = (p: V3, r = 24): Shape => ({ k: 'ball', p, r, c: 'eq2', bias: BACK });
+/** Smith machine: the bar slides on two upright rails */
+export const smith = (x: number, y: number, plates = 14, h = 190): Shapes => [
+  plates ? barbell([x, y, 0], plates, Z, 70) : rod([x, y, -58], [x, y, 58], 1.5),
+  both((k) => [rod([x, 0, k * 42], [x, h, k * 42], 1.6, 'eq', BACK), rod([x - 26, 1.5, k * 42], [x + 26, 1.5, k * 42], 2.2, 'eq', BACK), disc([x, y, k * 42], Y, 3, 7)]),
+  rod([x, h, -42], [x, h, 42], 2, 'eq', BACK),
+];
+/** Barbell with one end fixed to the floor; `end` is the free end in the hands */
+export const landmine = (anchor: V3, end: V3, r = 11, back = 12): Shapes => {
+  const d = unit(sub(end, anchor));
+  return [rod(anchor, at(end, [d, 5]), 1.5), rod(at(end, [d, -back - 3]), at(end, [d, 5]), 2.4), block([anchor[0], 3, anchor[2]], X, Y, [14, 6, 16], 'eq'), disc(at(end, [d, -back]), d, r, 5, 'eq2')];
+};
+export const kettlebells = (s: Skel): Shapes => [s.armR, s.armL].map((a) => kettlebell(a.c, [0, -1, 0], X));
+/** Kettlebell resting on the outside of the forearm */
+export const kbRacked = (a: LimbPts, side: 1 | -1): Shapes => {
+  const f = unit(sub(a.b, a.c));
+  return kettlebell(a.c, at([0, 0, 0], [f, 0.62], [Z, 0.75 * side], [X, -0.1]), Y);
+};
+/** Two short grips angled down from the cable */
+export const vBar = (s: Skel, from: V3): Shapes => {
+  const m = hands(s);
+  const tip = at(m, [unit(sub(from, m)), 7]);
+  return [cable(from, tip), both((k) => { const h = k > 0 ? s.armR.c : s.armL.c; return rod(tip, at(h, [unit(sub(h, tip)), 5]), 1.7); })];
+};
+/** Pulldown bar with grips that make the palms face each other */
+export const neutralBar = (s: Skel, from: V3): Shapes => {
+  const m = at(hands(s), [Y, 9]);
+  const z = s.armR.c[2] - hands(s)[2];
+  return [cable(from, m), rod(at(m, [Z, -z]), at(m, [Z, z]), 1.5), both((k) => { const h = k > 0 ? s.armR.c : s.armL.c; return [-6, 6].map((d) => rod(at(h, [X, d]), [m[0], m[1], h[2]], 1.2)).concat(rod(at(h, [X, -6]), at(h, [X, 6]), 1.6)); })];
+};
+/** Bar with a frame in the middle holding two parallel grips */
+export const neutralFrame = (s: Skel): Shapes => {
+  const m = hands(s);
+  const n = hammer(s.armR);
+  const z = s.armR.c[2] - m[2] + 7;
+  return [(barbell(m, 10, Z, 46) as Shapes[]).slice(1) as Shape[], both((k) => [rod(at(m, [Z, k * z]), at(m, [Z, k * 46]), 1.4), rod(at(k > 0 ? s.armR.c : s.armL.c, [n, -7]), at(k > 0 ? s.armR.c : s.armL.c, [n, 7]), 1.4), rod(at(m, [n, k * 7], [Z, -z]), at(m, [n, k * 7], [Z, z]), 1.4), rod(at(m, [n, -7], [Z, k * z]), at(m, [n, 7], [Z, k * z]), 1.4)])];
+};
+/** Wall with its surface at x, on the side `k` (+1 = in front of the figure) */
+export const wall = (x: number, k: 1 | -1, h = 165): Shape => block([x + 3 * k, h / 2, 0], X, Y, [6, h, 120], 'eq2', BACK * 2);
+export const mat = (x1: number, x2: number, w = 50): Shape => block([(x1 + x2) / 2, 0.4, 0], X, Y, [x2 - x1, 0.8, w], 'eq2', BACK * 2);

@@ -9,6 +9,14 @@ export const EQUIPMENT_COLOR: Record<Equipment, BadgeProps['color']> = {
   Kettlebell: 'warning',
   Plate: 'important',
   Bodyweight: 'subtle',
+  'EZ bar': 'severe',
+  'Trap bar': 'severe',
+  'Smith machine': 'brand',
+  Landmine: 'severe',
+  Band: 'warning',
+  'Suspension trainer': 'warning',
+  'Stability ball': 'success',
+  'Medicine ball': 'success',
   Cardio: 'danger',
 };
 

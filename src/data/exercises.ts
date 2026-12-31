@@ -1,48 +1,19 @@
-import type { Anim } from '../anim/engine';
-import * as A from '../anim/animations';
+import * as A from '../anim/library';
+import { EQUIPMENT, v, type Equipment, type Exercise, type Variant } from './types';
+import { MORE_LOWER } from './variants-lower';
+import { MORE_UPPER } from './variants-upper';
 
-export const SECTIONS = ['Back', 'Biceps', 'Shoulders', 'Chest', 'Triceps', 'Legs', 'Core', 'Cardio'] as const;
-export type Section = (typeof SECTIONS)[number];
+export { EQUIPMENT, SECTIONS } from './types';
+export type { Equipment, Exercise, Section, Variant } from './types';
 
-export const EQUIPMENT = ['Machine', 'Cable', 'Dumbbell', 'Barbell', 'Kettlebell', 'Plate', 'Bodyweight', 'Cardio'] as const;
-export type Equipment = (typeof EQUIPMENT)[number];
-
-export interface Variant {
-  label: string;
-  anim: Anim;
-  /** replace the exercise's own steps or tips when this version is done differently */
-  steps?: string[];
-  tips?: string[];
-}
-
-export interface Exercise {
-  id: string;
-  name: string;
-  /** name(s) as written in the original list, plus common synonyms — all searchable */
-  aka: string[];
-  sections: Section[];
-  equipment: Equipment[];
-  muscles: string[];
-  summary: string;
-  steps: string[];
-  tips: string[];
-  /** how to scale it down, or what to do instead */
-  easier?: string;
-  /** set-up or stopping rule that prevents the common injuries */
-  safety?: string;
-  variants: Variant[];
-}
-
-const v = (label: string, anim: Anim, text?: Pick<Variant, 'steps' | 'tips'>): Variant => ({ label, anim, ...text });
-
-export const EXERCISES: Exercise[] = [
+/** The main versions of each exercise. More are added from variants-upper.ts and variants-lower.ts below. */
+const MAIN: Omit<Exercise, 'equipment'>[] = [
   /* ------------------------------- Back ------------------------------- */
   {
     id: 'pull-ups',
     name: 'Pull-ups',
     aka: ['Pullup', 'Chin up', 'Chin-up', 'Wide grip pull-up', 'Assisted pull-up', 'Band pull-up'],
     sections: ['Back', 'Biceps', 'Shoulders'],
-    equipment: ['Bodyweight', 'Machine'],
     muscles: ['Lats', 'Biceps', 'Rear delts', 'Core'],
     summary: 'Hang from a bar and pull your chest up toward it. One of the best upper-body builders.',
     steps: [
@@ -58,8 +29,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Use the assisted machine, a band, or a lat pulldown until you can do 5 clean reps.',
     safety: 'Step up to the bar from a box and step down again; do not drop. If a full hang hurts your shoulder, stop just short of it.',
     variants: [
-      v('Bodyweight', A.pullUp),
-      v('Chin-up grip', A.chinUp, {
+      v('Bodyweight', 'Bodyweight', A.pullUp),
+      v('Chin-up grip', 'Bodyweight', A.chinUp, {
         steps: [
           'Grip the bar at shoulder width with your palms facing you.',
           'Hang with straight arms and still legs.',
@@ -67,7 +38,7 @@ export const EXERCISES: Exercise[] = [
           'Lower under control until your arms are straight again.',
         ],
       }),
-      v('Wide grip', A.pullUpWide, {
+      v('Wide grip', 'Bodyweight', A.pullUpWide, {
         steps: [
           'Grip the bar about one and a half times shoulder width, palms facing away.',
           'Hang with straight arms and still legs.',
@@ -75,7 +46,7 @@ export const EXERCISES: Exercise[] = [
           'Lower under control until your arms are straight again.',
         ],
       }),
-      v('Assisted machine', A.pullUpAssisted, {
+      v('Assisted machine', 'Machine', A.pullUpAssisted, {
         steps: [
           'Set the assistance: more weight on the stack makes it easier.',
           'Hold the bar, then kneel on the pad one knee at a time.',
@@ -84,7 +55,7 @@ export const EXERCISES: Exercise[] = [
           'Keep hold of the bar while you step off the pad one leg at a time.',
         ],
       }),
-      v('Band-assisted', A.pullUpBand, {
+      v('Band-assisted', 'Band', A.pullUpBand, {
         steps: [
           'Check the band for tears, loop it over the bar and stand on a box.',
           'Hold the bar and put your feet in the band.',
@@ -100,7 +71,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Seated Row',
     aka: ['Seated cable row', 'Machine row', 'Cable row', 'Row'],
     sections: ['Back', 'Shoulders'],
-    equipment: ['Machine', 'Cable'],
     muscles: ['Mid back', 'Lats', 'Rear delts', 'Biceps'],
     summary: 'Seated pulling movement that builds thickness in the middle back and rear shoulders.',
     steps: [
@@ -113,8 +83,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Go lighter, or use the chest-supported row if your back tires first.',
     safety: 'Bend your knees and slide forward to take or return the handle; do not reach for it with a rounded back.',
     variants: [
-      v('V-handle', A.seatedRow),
-      v('Wide-grip bar', A.seatedRowWide, {
+      v('V-handle', 'Cable', A.seatedRow),
+      v('Wide-grip bar', 'Cable', A.seatedRowWide, {
         steps: [
           'Sit tall with your feet on the platform and knees slightly bent.',
           'Hold the bar wider than your shoulders with straight arms.',
@@ -129,7 +99,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Rowing (Cardio)',
     aka: ['Rowing', 'Rower', 'Rowing machine', 'Erg', 'Ergometer', 'Cardio machine'],
     sections: ['Back', 'Cardio'],
-    equipment: ['Cardio', 'Machine'],
     muscles: ['Quads', 'Glutes', 'Hamstrings', 'Back', 'Biceps'],
     summary: 'Full-body cardio on a rowing machine that tracks your speed and distance.',
     steps: [
@@ -145,14 +114,13 @@ export const EXERCISES: Exercise[] = [
     ],
     easier: 'Start with 5 to 10 easy minutes. Shorten the forward reach and the lean back if your back aches.',
     safety: 'Stop when you can no longer keep your back long. Put the handle back gently.',
-    variants: [v('Rowing machine', A.rowErg)],
+    variants: [v('Rowing machine', ['Cardio', 'Machine'], A.rowErg)],
   },
   {
     id: 'dual-pulley-cross-pulldown',
     name: 'Dual Pulley Cross Pulldown',
     aka: ['Cross cable pulldown', 'Dual cable pulldown'],
     sections: ['Back'],
-    equipment: ['Machine', 'Cable'],
     muscles: ['Lats', 'Upper back', 'Biceps'],
     summary: 'Pull two high cables down across your body for a big lat stretch and squeeze.',
     steps: [
@@ -163,14 +131,13 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Keep your chest up and avoid leaning back too far.', 'Pause at the bottom for a strong lat squeeze.'],
     safety: 'Use a light weight and return one handle at a time.',
-    variants: [v('Machine', A.crossPulldown)],
+    variants: [v('Seated cables', 'Cable', A.crossPulldown)],
   },
   {
     id: 'lateral-pulldown',
     name: 'Lateral Pulldown',
     aka: ['Lat pulldown', 'Pulldown', 'Close grip pulldown', 'Reverse grip pulldown', 'Single arm pulldown'],
     sections: ['Back'],
-    equipment: ['Machine', 'Cable'],
     muscles: ['Lats', 'Biceps', 'Rear delts'],
     summary: 'Pull a wide bar down to your upper chest — the machine version of a pull-up.',
     steps: [
@@ -183,8 +150,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Go lighter, or use a closer or palms-facing grip if your shoulder pinches.',
     safety: 'Always pull to the front, not behind your neck. Stand up with the bar to return it; never let go at the top.',
     variants: [
-      v('Wide grip', A.latPulldown),
-      v('Close grip (V-bar)', A.latPulldownClose, {
+      v('Wide grip', 'Cable', A.latPulldown),
+      v('Close grip (V-bar)', 'Cable', A.latPulldownClose, {
         steps: [
           'Set the pad snug on your thighs and hold the V-handle, palms facing each other.',
           'Lean back slightly and lift your chest.',
@@ -192,7 +159,7 @@ export const EXERCISES: Exercise[] = [
           'Let it rise slowly until your arms are straight.',
         ],
       }),
-      v('Reverse grip', A.latPulldownReverse, {
+      v('Reverse grip', 'Cable', A.latPulldownReverse, {
         steps: [
           'Set the pad snug on your thighs and hold the bar at shoulder width, palms facing you.',
           'Lean back slightly and lift your chest.',
@@ -200,7 +167,7 @@ export const EXERCISES: Exercise[] = [
           'Let it rise slowly until your arms are straight.',
         ],
       }),
-      v('Single-arm cable', A.latPulldownSingle, {
+      v('Single-arm cable', 'Cable', A.latPulldownSingle, {
         steps: [
           'Set the pad snug on your thighs and hold one handle; rest the other hand on the pad.',
           'Sit tall with your shoulders level.',
@@ -212,12 +179,11 @@ export const EXERCISES: Exercise[] = [
   },
   {
     id: 'rickshaw',
-    name: 'Dumbbell Deadlift with Shrug',
-    aka: ['Dumbbell deadlift', 'Deadlift to shrug', 'Rickshaw', 'Rickshaw deadlift'],
+    name: 'Deadlift with Shrug',
+    aka: ['Dumbbell deadlift with shrug', 'Dumbbell deadlift', 'Deadlift to shrug', 'Rickshaw', 'Rickshaw deadlift'],
     sections: ['Back', 'Legs'],
-    equipment: ['Dumbbell'],
     muscles: ['Glutes', 'Hamstrings', 'Quads', 'Traps', 'Lower back', 'Grip'],
-    summary: 'A deadlift with dumbbells at your sides finished with a shrug at the top.',
+    summary: 'A deadlift with the weights at your sides, finished with a shrug at the top.',
     steps: [
       'Stand between two dumbbells, palms facing in.',
       'Push your hips back, bend your knees and grip them with a flat back.',
@@ -227,14 +193,13 @@ export const EXERCISES: Exercise[] = [
     tips: ['Keep the dumbbells close to your legs and your arms straight.', 'Finish standing before you start the shrug.'],
     easier: 'Start with the dumbbells on low blocks or a step if you cannot reach them with a flat back.',
     safety: 'Stop the set when your back starts to round.',
-    variants: [v('Dumbbells', A.rickshaw)],
+    variants: [v('Dumbbells', 'Dumbbell', A.rickshaw)],
   },
   {
     id: 'shrugs',
     name: 'Shrugs',
     aka: ['Dumbbell shrug', 'Shoulder shrug', 'Barbell shrug', 'Trap bar shrug'],
     sections: ['Back'],
-    equipment: ['Dumbbell', 'Barbell', 'Machine'],
     muscles: ['Upper traps'],
     summary: 'Lift your shoulders straight up toward your ears to build the upper traps.',
     steps: [
@@ -245,22 +210,22 @@ export const EXERCISES: Exercise[] = [
     tips: ['Do not roll your shoulders: straight up and down.', 'Keep your neck long and look straight ahead.'],
     safety: 'Take the weight from a rack at mid-thigh height, or lift and set it down with a flat back and bent knees.',
     variants: [
-      v('Dumbbells', A.shrugs),
-      v('Barbell', A.shrugsBarbell, {
+      v('Dumbbells', 'Dumbbell', A.shrugs),
+      v('Barbell', 'Barbell', A.shrugsBarbell, {
         steps: [
           'Hold the bar in front of your thighs, hands just outside them.',
           'Lift your shoulders straight up until you feel a firm squeeze.',
           'Hold for a second, then lower slowly.',
         ],
       }),
-      v('Trap bar', A.shrugsTrapBar, {
+      v('Trap bar', 'Trap bar', A.shrugsTrapBar, {
         steps: [
           'Stand in the middle of the trap bar and hold the side handles.',
           'Lift your shoulders straight up until you feel a firm squeeze.',
           'Hold for a second, then lower slowly.',
         ],
       }),
-      v('Machine', A.shrugsMachine, {
+      v('Machine', 'Machine', A.shrugsMachine, {
         steps: [
           'Stand between the handles and hold them with straight arms.',
           'Lift your shoulders straight up until you feel a firm squeeze.',
@@ -274,7 +239,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Reverse Pec Fly',
     aka: ['Rear delt fly', 'Reverse fly', 'Rear delt machine', 'Bent-over reverse fly', 'Cable reverse fly'],
     sections: ['Back', 'Shoulders'],
-    equipment: ['Machine', 'Dumbbell', 'Cable'],
     muscles: ['Rear delts', 'Rhomboids', 'Mid traps'],
     summary: 'Sweep your arms out and back on the pec deck to train the rear shoulders and upper back.',
     steps: [
@@ -286,8 +250,8 @@ export const EXERCISES: Exercise[] = [
     tips: ['Use a light weight and keep a slight bend in the elbows.', 'Do not shrug — keep shoulders down.'],
     easier: 'Use no weight at first, or rest your chest on an incline bench for the dumbbell version.',
     variants: [
-      v('Machine', A.reversePecFly),
-      v('Bent-over dumbbell', A.reverseFlyDumbbell, {
+      v('Machine', 'Machine', A.reversePecFly),
+      v('Bent-over dumbbell', 'Dumbbell', A.reverseFlyDumbbell, {
         steps: [
           'Soften your knees and hinge until your chest is nearly level with the floor.',
           'Let the dumbbells hang under your shoulders, palms facing in.',
@@ -296,7 +260,7 @@ export const EXERCISES: Exercise[] = [
         ],
         tips: ['Keep your back long and still.', 'Go light; momentum hides a weight that is too heavy.'],
       }),
-      v('Cable', A.reverseFlyCable, {
+      v('Cable', 'Cable', A.reverseFlyCable, {
         steps: [
           'Set both pulleys at shoulder height and stand facing them, midway between.',
           'Hold the left cable in your right hand and the right cable in your left hand.',
@@ -311,7 +275,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Kettlebell Swing',
     aka: ['Lower back swing', 'KB swing', 'Hip hinge swing', 'Dumbbell swing'],
     sections: ['Back', 'Legs'],
-    equipment: ['Kettlebell', 'Dumbbell'],
     muscles: ['Glutes', 'Hamstrings', 'Lower back', 'Core'],
     summary: 'An explosive hip hinge that swings the kettlebell to chest height.',
     steps: [
@@ -328,8 +291,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Learn the hinge with a light deadlift first, then swing a light bell.',
     safety: 'Keep two metres clear in front and behind. Finish by letting the bell swing back, then set it down. Stop when your back starts doing the work.',
     variants: [
-      v('Kettlebell', A.kbSwing),
-      v('Single-arm kettlebell', A.kbSwingSingle, {
+      v('Kettlebell', 'Kettlebell', A.kbSwing),
+      v('Single-arm kettlebell', 'Kettlebell', A.kbSwingSingle, {
         steps: [
           'Stand with feet wider than your hips and hold the bell in one hand.',
           'Hinge back and let it swing between your upper thighs.',
@@ -337,7 +300,7 @@ export const EXERCISES: Exercise[] = [
           'Keep your shoulders square throughout. Switch hands each set.',
         ],
       }),
-      v('Dumbbell', A.dbSwing, {
+      v('Dumbbell', 'Dumbbell', A.dbSwing, {
         steps: [
           'Stand with feet wider than your hips and hold one end of a dumbbell firmly with both hands.',
           'Hinge back and let it swing between your upper thighs.',
@@ -353,9 +316,8 @@ export const EXERCISES: Exercise[] = [
     name: 'Deadlift',
     aka: ['Conventional deadlift', 'Barbell deadlift', 'Trap bar deadlift', 'Hex bar deadlift', 'DL'],
     sections: ['Back', 'Legs'],
-    equipment: ['Barbell'],
     muscles: ['Glutes', 'Hamstrings', 'Lower back', 'Quads', 'Traps', 'Grip'],
-    summary: 'Lift a loaded barbell from the floor to standing. The biggest full-body pull there is.',
+    summary: 'Lift a weight from the floor to standing. The biggest full-body pull there is.',
     steps: [
       'Stand with the bar over your mid-foot, feet hip width apart.',
       'Push your hips back and grip the bar just outside your legs, hips higher than your knees.',
@@ -369,8 +331,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Raise the bar on blocks, use the trap bar, or start with dumbbells.',
     safety: 'Warm up with 2 to 3 lighter sets and use collars. Stop when your back starts to round, or if pain is sharp or runs down your leg.',
     variants: [
-      v('Barbell', A.deadlift),
-      v('Trap bar', A.deadliftTrapBar, {
+      v('Barbell', 'Barbell', A.deadlift),
+      v('Trap bar', 'Trap bar', A.deadliftTrapBar, {
         steps: [
           'Stand in the middle of the trap bar, feet hip width apart.',
           'Bend your hips and knees and grip the side handles.',
@@ -386,7 +348,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Bent-over Row',
     aka: ['Barbell row', 'Dumbbell row (two arm)'],
     sections: ['Back', 'Biceps'],
-    equipment: ['Barbell', 'Dumbbell'],
     muscles: ['Mid back', 'Lats', 'Rear delts', 'Biceps', 'Lower back'],
     summary: 'Hinge forward and row the weight to your belly to build a thick, strong back.',
     steps: [
@@ -399,8 +360,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Use the chest-supported row or the single-arm row if your lower back tires first.',
     safety: 'Lift the weight into place with bent knees. End the set when you cannot hold your back still.',
     variants: [
-      v('Barbell', A.bentOverRowBarbell),
-      v('Dumbbells', A.bentOverRowDumbbell, {
+      v('Barbell', 'Barbell', A.bentOverRowBarbell),
+      v('Dumbbells', 'Dumbbell', A.bentOverRowDumbbell, {
         steps: [
           'Hold two dumbbells, palms facing in, soften your knees and hinge until your trunk is between 45° and nearly level.',
           'Let your arms hang straight with a long, flat back.',
@@ -415,9 +376,8 @@ export const EXERCISES: Exercise[] = [
     name: 'Chest-supported Row',
     aka: ['Incline bench row', 'Seal row', 'Incline dumbbell row'],
     sections: ['Back', 'Biceps'],
-    equipment: ['Dumbbell'],
     muscles: ['Mid back', 'Lats', 'Rear delts', 'Biceps'],
-    summary: 'Row two dumbbells with your chest on an incline bench, so your lower back can rest.',
+    summary: 'Row with your chest on a pad or incline bench, so your lower back can rest.',
     steps: [
       'Set a bench to about 40 to 45° and lie on it chest down, feet planted behind you.',
       'Let the dumbbells hang straight below your shoulders.',
@@ -427,14 +387,13 @@ export const EXERCISES: Exercise[] = [
     tips: ['Keep your chest on the pad; do not lift it to finish a rep.', 'Keep your neck in line with your back.'],
     easier: 'Use lighter dumbbells and pause at the top instead of adding weight.',
     safety: 'Make sure the bench cannot tip before you lean on it.',
-    variants: [v('Dumbbells', A.chestSupportedRow)],
+    variants: [v('Dumbbells', 'Dumbbell', A.chestSupportedRow)],
   },
   {
     id: 'inverted-row',
     name: 'Inverted Row',
     aka: ['Bodyweight row', 'Australian pull-up', 'Horizontal pull-up'],
     sections: ['Back', 'Biceps'],
-    equipment: ['Bodyweight'],
     muscles: ['Mid back', 'Lats', 'Rear delts', 'Biceps', 'Core'],
     summary: 'Hang under a waist-high bar and pull your chest up to it. A great step toward pull-ups.',
     steps: [
@@ -446,16 +405,15 @@ export const EXERCISES: Exercise[] = [
     tips: ['Squeeze your glutes so your hips do not sag.', 'The more level your body, the harder it is.'],
     easier: 'Raise the bar or bend your knees with your feet flat.',
     safety: 'Check that the bar is locked in its rack and cannot roll.',
-    variants: [v('Bodyweight', A.invertedRow)],
+    variants: [v('Straight legs', 'Bodyweight', A.invertedRow)],
   },
   {
     id: 'single-arm-row',
-    name: 'Single-arm Dumbbell Row',
-    aka: ['One arm row', 'Dumbbell row', 'Bench row'],
+    name: 'Single-arm Row',
+    aka: ['Single-arm dumbbell row', 'One arm row', 'Dumbbell row', 'Bench row'],
     sections: ['Back', 'Biceps'],
-    equipment: ['Dumbbell'],
     muscles: ['Lats', 'Mid back', 'Rear delts', 'Biceps'],
-    summary: 'Support yourself on a bench and row one dumbbell at a time for a big lat stretch.',
+    summary: 'Row one arm at a time for a big lat stretch, with your other hand supporting you.',
     steps: [
       'Put one knee and the same-side hand on a bench, other foot on the floor.',
       'Let the dumbbell hang straight down from your shoulder.',
@@ -464,15 +422,14 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Pull toward your hip, not your chest, to hit the lats.', 'Keep your shoulders level; do not twist.'],
     easier: 'Go lighter, or rest your free hand on a higher surface.',
-    safety: 'Use a stable bench and set the dumbbell down with a flat back between sides.',
-    variants: [v('Dumbbell', A.singleArmRow)],
+    safety: 'If you use a bench, check that it is stable. Set the weight down with a flat back between sides.',
+    variants: [v('Dumbbell on a bench', 'Dumbbell', A.singleArmRow)],
   },
   {
     id: 't-bar-row',
     name: 'T-bar Row',
     aka: ['Landmine row', 'T bar row'],
     sections: ['Back', 'Biceps'],
-    equipment: ['Barbell', 'Plate'],
     muscles: ['Mid back', 'Lats', 'Rear delts', 'Biceps', 'Lower back'],
     summary: 'Row one end of an anchored barbell. A heavy back builder; your lower back works hard to hold you still.',
     steps: [
@@ -484,14 +441,13 @@ export const EXERCISES: Exercise[] = [
     tips: ['Use a V-handle under the bar for a neutral grip.', 'Smaller plates give you a longer range.'],
     easier: 'Choose the chest-supported row if your lower back is sore or tires first.',
     safety: 'Anchor the bar firmly, and lift it into place with bent knees.',
-    variants: [v('Landmine', A.tBarRow)],
+    variants: [v('Landmine', ['Landmine', 'Barbell'], A.tBarRow)],
   },
   {
     id: 'back-extension',
     name: 'Back Extension',
     aka: ['Hyperextension', '45 degree back extension', 'Roman chair'],
     sections: ['Back', 'Legs'],
-    equipment: ['Bodyweight', 'Machine'],
     muscles: ['Lower back', 'Glutes', 'Hamstrings'],
     summary: 'Hinge over a hyperextension bench and raise your torso to strengthen the lower back and glutes.',
     steps: [
@@ -503,7 +459,7 @@ export const EXERCISES: Exercise[] = [
     tips: ['Do not over-arch at the top; stop at a straight line.', 'Hold a plate across your chest to make it harder.'],
     easier: 'Do half the range, or keep your hands on the handles.',
     safety: 'Hold the handles to get on and off. Come up slowly and stop if you feel dizzy.',
-    variants: [v('45° bench', A.backExtension)],
+    variants: [v('45° bench', ['Machine', 'Bodyweight'], A.backExtension)],
   },
 
   /* ------------------------------- Biceps ------------------------------- */
@@ -512,7 +468,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Biceps Curl',
     aka: ['Curl', 'Bicep curl', 'Barbell curl', 'Dumbbell curl', 'Cable curl'],
     sections: ['Biceps'],
-    equipment: ['Dumbbell', 'Barbell', 'Cable'],
     muscles: ['Biceps', 'Forearms'],
     summary: 'The classic arm builder — curl the weight up by bending at the elbow.',
     steps: [
@@ -524,8 +479,8 @@ export const EXERCISES: Exercise[] = [
     tips: ['Do not swing your body to lift the weight.', 'The lowering part matters — take 2–3 seconds.'],
     easier: 'Do one arm at a time, or sit down to stop swinging.',
     variants: [
-      v('Dumbbell', A.curlDumbbell),
-      v('Barbell', A.curlBarbell, {
+      v('Dumbbell', 'Dumbbell', A.curlDumbbell),
+      v('Barbell', 'Barbell', A.curlBarbell, {
         steps: [
           'Stand tall and hold the bar at shoulder width, palms facing forward.',
           'Keep your elbows at your sides.',
@@ -533,7 +488,7 @@ export const EXERCISES: Exercise[] = [
           'Lower slowly until your arms are straight.',
         ],
       }),
-      v('Cable', A.curlCable, {
+      v('Cable', 'Cable', A.curlCable, {
         steps: [
           'Set the pulley at the bottom, face it and stand about one step back.',
           'Hold the bar with palms facing forward and elbows at your sides.',
@@ -548,7 +503,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Seated Biceps Curl Machine',
     aka: ['Biceps curl (seated machine)', 'Preacher curl machine'],
     sections: ['Biceps'],
-    equipment: ['Machine'],
     muscles: ['Biceps'],
     summary: 'Curl with your upper arms supported on a pad so only the biceps do the work.',
     steps: [
@@ -559,14 +513,13 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Keep your upper arms flat on the pad.', 'Line your elbows up with the machine pivot.'],
     safety: 'Lower with control and stop just short of locked elbows; do not let the weight pull them straight.',
-    variants: [v('Machine', A.curlMachine)],
+    variants: [v('Machine', 'Machine', A.curlMachine)],
   },
   {
     id: 'biceps-hammer',
     name: 'Biceps Hammer Curl',
     aka: ['Hammer curl', 'Neutral grip curl', 'Rope hammer curl'],
     sections: ['Biceps'],
-    equipment: ['Dumbbell', 'Cable'],
     muscles: ['Brachialis', 'Biceps', 'Forearms'],
     summary: 'A curl with palms facing each other that builds the biceps, brachialis and forearms.',
     steps: [
@@ -576,8 +529,8 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Keep your wrists straight — like holding a hammer.', 'Alternate arms if you want to focus on one at a time.'],
     variants: [
-      v('Dumbbell', A.hammerCurl),
-      v('Cable rope', A.hammerCurlRope, {
+      v('Dumbbell', 'Dumbbell', A.hammerCurl),
+      v('Cable rope', 'Cable', A.hammerCurlRope, {
         steps: [
           'Set the pulley at the bottom and hold one end of the rope in each hand, thumbs up.',
           'Stand one step back with your elbows at your sides.',
@@ -593,7 +546,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Preacher Curl',
     aka: ['Preacher bench curl', 'EZ bar curl', 'Scott curl'],
     sections: ['Biceps'],
-    equipment: ['Barbell', 'Dumbbell'],
     muscles: ['Biceps', 'Forearms'],
     summary: 'Curl with your upper arms braced on an angled pad so you cannot swing the weight.',
     steps: [
@@ -604,14 +556,13 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Do not fully lock out at the bottom; it stresses the elbow.', 'Go lighter than your standing curl.'],
     safety: 'Take the bar with bent elbows, and never let the weight drop into a straight arm. Stop earlier if the front of your elbow is sore.',
-    variants: [v('EZ bar', A.preacherBarbell), v('Dumbbell', A.preacherDumbbell)],
+    variants: [v('EZ bar', 'EZ bar', A.preacherBarbell), v('Dumbbell', 'Dumbbell', A.preacherDumbbell)],
   },
   {
     id: 'concentration-curl',
     name: 'Concentration Curl',
     aka: ['Seated concentration curl'],
     sections: ['Biceps'],
-    equipment: ['Dumbbell'],
     muscles: ['Biceps'],
     summary: 'A seated, one-arm curl with your elbow braced on your thigh for a strict, focused squeeze.',
     steps: [
@@ -621,7 +572,7 @@ export const EXERCISES: Exercise[] = [
       'Lower until your arm is straight, then switch sides.',
     ],
     tips: ['Keep your upper arm still against your leg.', 'Turn your pinky up at the top for a stronger squeeze.'],
-    variants: [v('Dumbbell', A.concentrationCurl)],
+    variants: [v('Dumbbell', 'Dumbbell', A.concentrationCurl)],
   },
 
   /* ------------------------------- Shoulders ------------------------------- */
@@ -637,7 +588,6 @@ export const EXERCISES: Exercise[] = [
       'Shoulder press with cable',
     ],
     sections: ['Shoulders'],
-    equipment: ['Dumbbell', 'Barbell', 'Machine', 'Cable'],
     muscles: ['Front delts', 'Side delts', 'Triceps'],
     summary: 'Press weight from your shoulders to overhead — the main shoulder strength builder.',
     steps: [
@@ -650,8 +600,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Use the machine, press with your palms facing each other, or stop at a pain-free height.',
     safety: 'With a barbell, take it from a rack at upper-chest height and wrap your thumbs around it.',
     variants: [
-      v('Dumbbell', A.pressDumbbell),
-      v('Barbell', A.pressBarbell, {
+      v('Standing dumbbell', 'Dumbbell', A.pressDumbbell),
+      v('Standing barbell', 'Barbell', A.pressBarbell, {
         steps: [
           'Take the bar from a rack at your upper chest, hands just wider than your shoulders.',
           'Brace your core and squeeze your glutes.',
@@ -659,7 +609,7 @@ export const EXERCISES: Exercise[] = [
           'Finish with the bar over your mid-foot, then lower it to your upper chest.',
         ],
       }),
-      v('Machine', A.pressMachine, {
+      v('Machine', 'Machine', A.pressMachine, {
         steps: [
           'Set the seat so the handles are level with your shoulders.',
           'Sit with your back against the pad and feet flat.',
@@ -667,7 +617,7 @@ export const EXERCISES: Exercise[] = [
           'Lower slowly to shoulder height.',
         ],
       }),
-      v('Arnold press', A.arnoldPress, {
+      v('Arnold press', 'Dumbbell', A.arnoldPress, {
         steps: [
           'Hold the dumbbells in front of your shoulders with your palms facing you.',
           'Open your elbows out to the sides as you start to press.',
@@ -676,7 +626,7 @@ export const EXERCISES: Exercise[] = [
         ],
         tips: ['Turn smoothly through the whole press, not all at once.', 'Use less weight than in a normal press.'],
       }),
-      v('Cable', A.pressCable, {
+      v('Cable', 'Cable', A.pressCable, {
         steps: [
           'Stand between two low pulleys. Squat to pick up one handle at a time and curl them to your shoulders.',
           'Brace your core with your ribs down.',
@@ -691,7 +641,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Lateral Raise',
     aka: ['Lateral shoulders', 'Side raise', 'Lateral raise machine'],
     sections: ['Shoulders'],
-    equipment: ['Machine', 'Dumbbell'],
     muscles: ['Side delts'],
     summary: 'Raise your arms out to the sides to build wider shoulders.',
     steps: [
@@ -702,8 +651,8 @@ export const EXERCISES: Exercise[] = [
     tips: ['Lead with your elbows and keep a slight bend.', 'Light weight, strict form — no swinging.'],
     easier: 'Bend your elbows more, or stop just below shoulder height if it pinches.',
     variants: [
-      v('Dumbbell', A.lateralDumbbell),
-      v('Machine', A.lateralMachine, {
+      v('Dumbbell', 'Dumbbell', A.lateralDumbbell),
+      v('Machine', 'Machine', A.lateralMachine, {
         steps: [
           'Set the seat so your shoulders line up with the machine pivots.',
           'Rest your upper arms against the pads.',
@@ -718,7 +667,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Front Raise',
     aka: ['Front raise with plate', 'Front raises plate', 'Plate raise'],
     sections: ['Shoulders'],
-    equipment: ['Plate', 'Dumbbell', 'Cable'],
     muscles: ['Front delts'],
     summary: 'Raise a weight in front of you with nearly straight arms to train the front of the shoulders.',
     steps: [
@@ -729,8 +677,8 @@ export const EXERCISES: Exercise[] = [
     tips: ['Do not lean back to lift the plate.', 'Exhale on the way up.'],
     easier: 'Go lighter and stop at shoulder height.',
     variants: [
-      v('Plate', A.frontRaisePlate),
-      v('Dumbbell', A.frontRaiseDumbbell, {
+      v('Plate', 'Plate', A.frontRaisePlate),
+      v('Dumbbell', 'Dumbbell', A.frontRaiseDumbbell, {
         steps: [
           'Hold the dumbbells in front of your thighs, palms facing your legs.',
           'With arms nearly straight, raise them to shoulder height.',
@@ -738,7 +686,7 @@ export const EXERCISES: Exercise[] = [
         ],
         tips: ['Turn your thumbs up if that feels better on your shoulders.', 'Do not lean back to lift.'],
       }),
-      v('Cable', A.frontRaiseCable, {
+      v('Cable', 'Cable', A.frontRaiseCable, {
         steps: [
           'Set the pulley at the bottom, face away and let the cable pass between your legs.',
           'Hold the bar in front of your thighs with arms nearly straight.',
@@ -752,7 +700,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Shoulder Circles (Warm-up)',
     aka: ['Shoulder rolls', 'Arm circles', 'Shoulder warm-up'],
     sections: ['Shoulders'],
-    equipment: ['Bodyweight'],
     muscles: ['Upper traps', 'Rhomboids', 'Delts'],
     summary: 'Slow circles without weight to loosen the shoulders before training.',
     steps: [
@@ -763,8 +710,8 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Do about 10 slow circles in each direction.', 'Clicking without pain is fine. For strength, use shrugs.'],
     variants: [
-      v('Shoulder rolls', A.shoulderRolls),
-      v('Arm circles', A.armCircles, {
+      v('Shoulder rolls', 'Bodyweight', A.shoulderRolls),
+      v('Arm circles', 'Bodyweight', A.armCircles, {
         steps: [
           'Stand tall and hold your arms out to the sides at shoulder height.',
           'Draw small circles with your hands, moving from the shoulders.',
@@ -779,9 +726,8 @@ export const EXERCISES: Exercise[] = [
     name: 'Face Pull',
     aka: ['Rope face pull', 'Cable face pull'],
     sections: ['Shoulders'],
-    equipment: ['Cable'],
     muscles: ['Rear delts', 'Upper back', 'Rotator cuff'],
-    summary: 'Pull a rope toward your face with your elbows out. Trains the rear shoulders and rotator cuff to balance pressing.',
+    summary: 'Pull toward your face with your elbows out. Trains the rear shoulders and rotator cuff to balance pressing.',
     steps: [
       'Set a rope at or just above face height and hold one end in each hand.',
       'Step back with straight arms and one foot in front.',
@@ -790,16 +736,15 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Keep your ribs down; do not lean back.', 'Light weight and higher reps work best.'],
     easier: 'Keep your elbows slightly below shoulder height if higher is uncomfortable.',
-    variants: [v('Cable', A.facePull)],
+    variants: [v('Cable rope', 'Cable', A.facePull)],
   },
   {
     id: 'external-rotation',
     name: 'External Rotation',
     aka: ['Cable external rotation', 'Rotator cuff exercise'],
     sections: ['Shoulders'],
-    equipment: ['Cable'],
     muscles: ['Rotator cuff', 'Rear delts'],
-    summary: 'Turn your forearm outward against a light cable to strengthen the small muscles that steady the shoulder.',
+    summary: 'Turn your forearm outward against light resistance to strengthen the small muscles that steady the shoulder.',
     steps: [
       'Set the pulley at elbow height and stand side-on, working arm on the far side.',
       'Tuck a rolled towel under your elbow and bend it to 90°, hand across your stomach.',
@@ -809,7 +754,7 @@ export const EXERCISES: Exercise[] = [
     tips: ['Only your forearm swings; your body stays still.', 'Use a very light weight for 12 to 20 slow reps.'],
     easier: 'Use a light band, or do it lying on your side without weight.',
     safety: 'Stay in a pain-free range.',
-    variants: [v('Cable', A.externalRotation)],
+    variants: [v('Cable', 'Cable', A.externalRotation)],
   },
 
   {
@@ -817,9 +762,8 @@ export const EXERCISES: Exercise[] = [
     name: 'Upright Row',
     aka: ['Barbell upright row'],
     sections: ['Shoulders', 'Back'],
-    equipment: ['Barbell'],
     muscles: ['Side delts', 'Traps'],
-    summary: 'Pull a bar up the front of your body to your lower chest, elbows leading.',
+    summary: 'Pull a weight up the front of your body to your lower chest, elbows leading.',
     steps: [
       'Stand holding a bar with your hands a little wider than your shoulders.',
       'Pull the bar up close to your body, elbows leading out to the sides.',
@@ -832,7 +776,7 @@ export const EXERCISES: Exercise[] = [
     ],
     easier: 'Do lateral raises instead if your shoulder pinches.',
     safety: 'Never let your elbows go above shoulder height.',
-    variants: [v('Barbell', A.uprightRow)],
+    variants: [v('Barbell', 'Barbell', A.uprightRow)],
   },
 
   /* ------------------------------- Chest ------------------------------- */
@@ -841,7 +785,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Push-ups',
     aka: ['Knee push-up', 'Incline push-up', 'Decline push-up', 'Diamond push-up', 'Pushups', 'Press up'],
     sections: ['Chest'],
-    equipment: ['Bodyweight'],
     muscles: ['Chest', 'Triceps', 'Front delts', 'Core'],
     summary: 'The go-anywhere chest exercise: lower your body to the floor and push back up.',
     steps: [
@@ -855,8 +798,8 @@ export const EXERCISES: Exercise[] = [
     ],
     easier: 'Work from a wall or high bench, to knees, to the floor. The higher your hands, the easier it is.',
     variants: [
-      v('Standard', A.pushUp),
-      v('Knee', A.pushUpKnee, {
+      v('Standard', 'Bodyweight', A.pushUp),
+      v('Knee', 'Bodyweight', A.pushUpKnee, {
         steps: [
           'Kneel and put your hands slightly wider than your shoulders.',
           'Make a straight line from your head to your knees.',
@@ -864,7 +807,7 @@ export const EXERCISES: Exercise[] = [
           'Push back up until your arms are straight.',
         ],
       }),
-      v('Incline', A.pushUpIncline, {
+      v('Incline', 'Bodyweight', A.pushUpIncline, {
         steps: [
           'Put your hands on a heavy, stable bench, slightly wider than your shoulders.',
           'Make a straight line from head to heels.',
@@ -872,7 +815,7 @@ export const EXERCISES: Exercise[] = [
           'Push back up until your arms are straight.',
         ],
       }),
-      v('Decline', A.pushUpDecline, {
+      v('Decline', 'Bodyweight', A.pushUpDecline, {
         steps: [
           'Put your feet on a stable bench and your hands on the floor.',
           'Make a straight line from head to heels.',
@@ -880,7 +823,7 @@ export const EXERCISES: Exercise[] = [
           'Push back up until your arms are straight.',
         ],
       }),
-      v('Diamond', A.pushUpDiamond, {
+      v('Diamond', 'Bodyweight', A.pushUpDiamond, {
         steps: [
           'Put your hands together under your chest, thumbs and first fingers almost touching.',
           'Make a straight line from head to heels.',
@@ -896,7 +839,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Chest Press',
     aka: ['Bench press', 'Flat bench', 'Dumbbell bench press', 'Chest press machine', 'Seated chest press'],
     sections: ['Chest'],
-    equipment: ['Machine', 'Barbell', 'Dumbbell'],
     muscles: ['Chest', 'Triceps', 'Front delts'],
     summary: 'Press a weight away from your chest. The main strength builder for the chest.',
     steps: [
@@ -909,8 +851,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Start on the machine, or with dumbbells and palms partly facing each other if your shoulder is sore.',
     safety: 'For the barbell, use a spotter or safety arms set just below chest height, and always wrap your thumbs around the bar.',
     variants: [
-      v('Machine', A.chestPress),
-      v('Barbell bench', A.benchBarbell, {
+      v('Seated machine', 'Machine', A.chestPress),
+      v('Barbell bench', 'Barbell', A.benchBarbell, {
         steps: [
           'Lie with your eyes under the bar, feet flat and shoulder blades squeezed together.',
           'Hold the bar a little wider than your shoulders, unrack it and bring it over your shoulders.',
@@ -918,7 +860,7 @@ export const EXERCISES: Exercise[] = [
           'Press up and slightly back over your shoulders, then rack it fully.',
         ],
       }),
-      v('Dumbbell bench', A.benchDumbbell, {
+      v('Dumbbell bench', 'Dumbbell', A.benchDumbbell, {
         steps: [
           'Sit with the dumbbells on your thighs, then bring them to your chest as you lie back.',
           'Start beside your chest with your forearms vertical and elbows at about 45 to 60°.',
@@ -933,9 +875,8 @@ export const EXERCISES: Exercise[] = [
     name: 'Incline Chest Press',
     aka: ['Incline bench press', 'Incline press'],
     sections: ['Chest'],
-    equipment: ['Barbell', 'Dumbbell', 'Machine'],
     muscles: ['Upper chest', 'Front delts', 'Triceps'],
-    summary: 'Bench press on an incline bench to focus on the upper chest.',
+    summary: 'Press at an upward angle to focus on the upper chest.',
     steps: [
       'Set the bench to about 30 to 45° and lie back with your eyes under the bar.',
       'Unrack the bar with your hands slightly wider than your shoulders.',
@@ -946,8 +887,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Use a lower bench angle or the machine.',
     safety: 'Use a spotter or safety arms with the barbell.',
     variants: [
-      v('Barbell', A.inclinePress),
-      v('Dumbbell', A.inclineDumbbell, {
+      v('Barbell', 'Barbell', A.inclinePress),
+      v('Dumbbell', 'Dumbbell', A.inclineDumbbell, {
         steps: [
           'Set the bench to 30 to 45°. Sit with the dumbbells on your thighs, then bring them to your chest as you lie back.',
           'Start beside your upper chest with your forearms vertical.',
@@ -955,7 +896,7 @@ export const EXERCISES: Exercise[] = [
           'Lower slowly to your upper chest.',
         ],
       }),
-      v('Machine', A.inclineMachine, {
+      v('Machine', 'Machine', A.inclineMachine, {
         steps: [
           'Set the seat so the handles are level with your upper chest.',
           'Keep your back and head on the pad.',
@@ -970,9 +911,8 @@ export const EXERCISES: Exercise[] = [
     name: 'Decline Chest Press',
     aka: ['Decline bench press', 'Decline press'],
     sections: ['Chest'],
-    equipment: ['Barbell', 'Dumbbell', 'Machine'],
     muscles: ['Lower chest', 'Triceps'],
-    summary: 'Bench press with your head lower than your hips to target the lower chest.',
+    summary: 'Press at a downward angle to target the lower chest.',
     steps: [
       'Hook your legs under the pads and lie back on the decline bench.',
       'Unrack the bar with hands slightly wider than shoulders.',
@@ -981,10 +921,10 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Control the bar — it travels a shorter distance.', 'Always use a spotter when going heavy.'],
     easier: 'A flat press or a dip works the same muscles without lying head-down.',
-    safety: 'Use a spotter or safety arms and sit up slowly. Skip this one if lying head-down makes you dizzy or you have uncontrolled blood or eye pressure.',
+    safety: 'On the bench, use a spotter or safety arms and sit up slowly. Skip the bench versions if lying head-down makes you dizzy or you have uncontrolled blood or eye pressure.',
     variants: [
-      v('Barbell', A.declinePress),
-      v('Dumbbell', A.declineDumbbell, {
+      v('Barbell', 'Barbell', A.declinePress),
+      v('Dumbbell', 'Dumbbell', A.declineDumbbell, {
         steps: [
           'Lock your legs in, lie back and have someone hand you the dumbbells.',
           'Start beside your lower chest with your forearms vertical.',
@@ -992,7 +932,7 @@ export const EXERCISES: Exercise[] = [
           'Lower slowly, then hand the dumbbells back before you sit up.',
         ],
       }),
-      v('Machine', A.declineMachine, {
+      v('Machine', 'Machine', A.declineMachine, {
         steps: [
           'Set the seat so the handles are level with your lower chest.',
           'Lock your legs in and keep your back on the pad.',
@@ -1007,7 +947,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Pec Fly',
     aka: ['Pec fly machine', 'Dumbbell fly', 'Cable crossover', 'Pec deck', 'Chest fly', 'Butterfly'],
     sections: ['Chest'],
-    equipment: ['Machine', 'Dumbbell', 'Cable'],
     muscles: ['Chest'],
     summary: 'Bring your arms together in front of you to isolate the chest.',
     steps: [
@@ -1022,8 +961,8 @@ export const EXERCISES: Exercise[] = [
     ],
     easier: 'Use a chest press instead if flies bother your shoulders.',
     variants: [
-      v('Machine', A.pecFly),
-      v('Dumbbell', A.dumbbellFly, {
+      v('Machine', 'Machine', A.pecFly),
+      v('Dumbbell', 'Dumbbell', A.dumbbellFly, {
         steps: [
           'Lie on a bench with light dumbbells above your chest, palms facing each other.',
           'Soften your elbows and open your arms wide.',
@@ -1031,7 +970,7 @@ export const EXERCISES: Exercise[] = [
           'Bring the dumbbells back together in a wide arc.',
         ],
       }),
-      v('Cable crossover', A.cableCrossover, {
+      v('Cable, high to low', 'Cable', A.cableCrossover, {
         steps: [
           'Set both pulleys high, take one handle at a time and step forward into a split stance.',
           'Lean slightly forward with your elbows softly bent.',
@@ -1043,12 +982,11 @@ export const EXERCISES: Exercise[] = [
   },
   {
     id: 'straight-arm-pullover',
-    name: 'Dumbbell Pullover',
-    aka: ['Straight arm pullover', 'Pullover', 'Straight arm pull over'],
+    name: 'Pullover',
+    aka: ['Dumbbell pullover', 'Straight arm pullover', 'Straight arm pull over'],
     sections: ['Chest', 'Back'],
-    equipment: ['Dumbbell'],
     muscles: ['Chest', 'Lats', 'Triceps'],
-    summary: 'Lower a dumbbell behind your head with nearly straight arms to stretch the chest and lats.',
+    summary: 'Lower a weight behind your head with nearly straight arms to stretch the chest and lats.',
     steps: [
       'Lie on a bench holding one dumbbell above your chest with both hands.',
       'Keep a slight bend in your elbows.',
@@ -1058,7 +996,7 @@ export const EXERCISES: Exercise[] = [
     tips: ['Only go as far back as your shoulders allow.', 'Keep your hips down and core tight.'],
     easier: 'Use a lighter dumbbell and a shorter range.',
     safety: 'Check the collars and wrap your thumbs around the handle. Stop if your ribs flare up or your shoulder pinches.',
-    variants: [v('Dumbbell', A.pullover)],
+    variants: [v('Dumbbell', 'Dumbbell', A.pullover)],
   },
 
   /* ------------------------------- Triceps ------------------------------- */
@@ -1067,9 +1005,8 @@ export const EXERCISES: Exercise[] = [
     name: 'Tricep Extension (Both Arms)',
     aka: ['Tricep extension both arms', 'Overhead extension', 'Overhead tricep extension'],
     sections: ['Triceps'],
-    equipment: ['Dumbbell', 'Cable'],
     muscles: ['Triceps (long head)'],
-    summary: 'Hold one dumbbell overhead with both hands and lower it behind your head.',
+    summary: 'Lower a weight behind your head with both hands, then straighten your arms.',
     steps: [
       'Hold a dumbbell overhead with both hands under the top plate, arms straight.',
       'Bend your elbows to lower it behind your head, elbows pointing up.',
@@ -1077,10 +1014,10 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Only the forearms should move.', 'Keep your ribs down to avoid arching.'],
     easier: 'Do push downs instead if overhead work hurts your shoulder.',
-    safety: 'Check the collars. Lift the dumbbell to one shoulder first, then overhead with both hands.',
+    safety: 'With a dumbbell, check the collars and lift it to one shoulder first, then overhead with both hands.',
     variants: [
-      v('Dumbbell', A.tricepExtBoth),
-      v('Cable overhead', A.tricepExtCable, {
+      v('Dumbbell', 'Dumbbell', A.tricepExtBoth),
+      v('Cable overhead', 'Cable', A.tricepExtCable, {
         steps: [
           'Set the pulley at about head height, hold the rope behind your head and face away.',
           'Take a split stance and lean slightly forward.',
@@ -1095,7 +1032,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Dips',
     aka: ['Assisted dips', 'Parallel bar dips', 'Tricep dips'],
     sections: ['Triceps'],
-    equipment: ['Bodyweight', 'Machine'],
     muscles: ['Triceps', 'Chest', 'Front delts'],
     summary: 'Lower and raise your body between parallel bars.',
     steps: [
@@ -1108,8 +1044,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Use the assisted machine, or do push downs or close-hand push-ups.',
     safety: 'Go only as low as feels comfortable at the front of your shoulder.',
     variants: [
-      v('Parallel bars', A.dips),
-      v('Assisted machine', A.dipsAssisted, {
+      v('Parallel bars', 'Bodyweight', A.dips),
+      v('Assisted machine', 'Machine', A.dipsAssisted, {
         steps: [
           'Set the assistance: more weight on the stack makes it easier.',
           'Hold the bars and kneel on the pad one knee at a time.',
@@ -1124,7 +1060,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Bench Dips',
     aka: ['Chair dips', 'Tricep bench dips'],
     sections: ['Triceps'],
-    equipment: ['Bodyweight'],
     muscles: ['Triceps', 'Front delts', 'Chest'],
     summary: 'Lower your body in front of a bench and press back up with your arms.',
     steps: [
@@ -1136,14 +1071,13 @@ export const EXERCISES: Exercise[] = [
     tips: ['Keep your shoulders down, away from your ears.', 'Move your feet further away to make it harder.'],
     easier: 'Bend your knees and keep your feet close.',
     safety: 'Stop at 90°, and skip this one if the front of your shoulder hurts. Push downs are a kinder choice.',
-    variants: [v('Bodyweight', A.benchDips)],
+    variants: [v('Straight legs', 'Bodyweight', A.benchDips)],
   },
   {
     id: 'push-down',
     name: 'Push Down',
     aka: ['Rope push down', 'Single arm push down', 'Tricep pushdown', 'Cable pushdown'],
     sections: ['Triceps'],
-    equipment: ['Cable'],
     muscles: ['Triceps'],
     summary: 'Push a cable bar or rope down by straightening your elbows.',
     steps: [
@@ -1154,8 +1088,8 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Do not let your elbows drift forward.', 'Lean forward only slightly.'],
     variants: [
-      v('Straight bar', A.pushDown),
-      v('Rope', A.pushDownRope, {
+      v('Straight bar', 'Cable', A.pushDown),
+      v('Rope', 'Cable', A.pushDownRope, {
         steps: [
           'Stand facing a high pulley and hold one end of the rope in each hand.',
           'Keep your elbows at your sides.',
@@ -1163,7 +1097,7 @@ export const EXERCISES: Exercise[] = [
           'Let your hands rise back up slowly.',
         ],
       }),
-      v('Single-arm', A.pushDownSingle, {
+      v('Single-arm', 'Cable', A.pushDownSingle, {
         steps: [
           'Stand facing a high pulley and hold one handle.',
           'Keep your elbow at your side and your shoulders square.',
@@ -1178,7 +1112,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Tricep Extension (Single Arm)',
     aka: ['Tricep extension single arm', 'One arm overhead extension'],
     sections: ['Triceps'],
-    equipment: ['Dumbbell'],
     muscles: ['Triceps'],
     summary: 'One-arm overhead extension to work each triceps on its own.',
     steps: [
@@ -1190,7 +1123,7 @@ export const EXERCISES: Exercise[] = [
     tips: ['Support the working elbow with your free hand if needed.', 'Start with your weaker arm.'],
     easier: 'Let your elbow point slightly forward, or use a cable push down.',
     safety: 'Start very light, wrap your thumb around the handle and stop before your elbow starts to wobble.',
-    variants: [v('Dumbbell', A.tricepExtSingle)],
+    variants: [v('Dumbbell', 'Dumbbell', A.tricepExtSingle)],
   },
 
   {
@@ -1198,9 +1131,8 @@ export const EXERCISES: Exercise[] = [
     name: 'Skull Crusher',
     aka: ['Lying tricep extension', 'EZ bar skull crusher', 'French press'],
     sections: ['Triceps'],
-    equipment: ['Barbell'],
     muscles: ['Triceps'],
-    summary: 'Lie on a bench and bend only at the elbows to lower the bar toward your forehead.',
+    summary: 'Lie down and bend only at the elbows to lower the weight toward the top of your head.',
     steps: [
       'Lie on a bench holding a bar straight above your shoulders.',
       'Tilt your upper arms slightly back toward your head.',
@@ -1209,15 +1141,14 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Keep your elbows pointing up, not flaring out.', 'An EZ bar is easier on the wrists.'],
     easier: 'Use two light dumbbells, or a cable push down if your elbows ache.',
-    safety: 'Wrap your thumbs around the bar, use a spotter while you learn, and stop two reps before failure.',
-    variants: [v('EZ bar', A.skullCrusher)],
+    safety: 'Wrap your thumbs around the bar or handles, use a spotter while you learn, and stop two reps before failure.',
+    variants: [v('EZ bar', 'EZ bar', A.skullCrusher)],
   },
   {
     id: 'close-grip-bench',
     name: 'Close-grip Bench Press',
     aka: ['CGBP', 'Close grip press'],
     sections: ['Triceps', 'Chest'],
-    equipment: ['Barbell'],
     muscles: ['Triceps', 'Chest', 'Front delts'],
     summary: 'A bench press with a shoulder-width grip that shifts the work to the triceps.',
     steps: [
@@ -1228,14 +1159,13 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Do not grip too narrow; widen it a little if your wrists ache.', 'Keep your forearms vertical.'],
     safety: 'Use a spotter or safety arms and wrap your thumbs around the bar.',
-    variants: [v('Barbell', A.closeGripBench)],
+    variants: [v('Barbell', 'Barbell', A.closeGripBench)],
   },
   {
     id: 'tricep-kickback',
     name: 'Tricep Kickback',
     aka: ['Dumbbell kickback', 'Kickbacks'],
     sections: ['Triceps'],
-    equipment: ['Dumbbell'],
     muscles: ['Triceps'],
     summary: 'Hinge forward and straighten your arm behind you to squeeze the triceps.',
     steps: [
@@ -1245,7 +1175,7 @@ export const EXERCISES: Exercise[] = [
       'Bend back to 90°. Finish the set, then switch arms.',
     ],
     tips: ['Only the forearm moves; keep the upper arm still.', 'Use a light weight and pause with your arm straight.'],
-    variants: [v('Dumbbell', A.kickback)],
+    variants: [v('Dumbbell', 'Dumbbell', A.kickback)],
   },
 
   /* ------------------------------- Legs ------------------------------- */
@@ -1263,7 +1193,6 @@ export const EXERCISES: Exercise[] = [
       'Smith machine squat',
     ],
     sections: ['Legs'],
-    equipment: ['Bodyweight', 'Barbell', 'Dumbbell', 'Kettlebell', 'Machine'],
     muscles: ['Quads', 'Glutes', 'Adductors', 'Core'],
     summary: 'Sit your hips down and back, then stand back up — the king of leg exercises.',
     steps: [
@@ -1276,8 +1205,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Sit back to a box or chair, or hold a support in front of you.',
     safety: 'Squat a barbell inside a rack with the safety bars just below your lowest point.',
     variants: [
-      v('Bodyweight', A.squat),
-      v('Box squat / sit to stand', A.squatBox, {
+      v('Bodyweight', 'Bodyweight', A.squat),
+      v('Box squat / sit to stand', 'Bodyweight', A.squatBox, {
         steps: [
           'Stand in front of a stable box or chair, feet shoulder width apart.',
           'Push your hips back and reach your arms forward.',
@@ -1286,7 +1215,7 @@ export const EXERCISES: Exercise[] = [
         ],
         tips: ['A higher seat is easier.', 'Keep your weight over the middle of your feet as you touch the box.'],
       }),
-      v('Goblet (dumbbell)', A.squatGobletDb, {
+      v('Goblet (dumbbell)', 'Dumbbell', A.squatGobletDb, {
         steps: [
           'Hold one end of a dumbbell against your chest with both hands.',
           'Set your feet shoulder width apart, toes slightly out.',
@@ -1295,7 +1224,7 @@ export const EXERCISES: Exercise[] = [
         ],
         tips: ['This is the best first loaded squat.', 'Keep the weight touching your chest.'],
       }),
-      v('Goblet (kettlebell)', A.squatGobletKb, {
+      v('Goblet (kettlebell)', 'Kettlebell', A.squatGobletKb, {
         steps: [
           'Hold the kettlebell by the sides of its handle, close to your chest.',
           'Set your feet shoulder width apart, toes slightly out.',
@@ -1304,7 +1233,7 @@ export const EXERCISES: Exercise[] = [
         ],
         tips: ['Keep your elbows pointing down.', 'Keep the weight close to your chest.'],
       }),
-      v('Barbell back squat', A.squatBarbell, {
+      v('Barbell back squat', 'Barbell', A.squatBarbell, {
         steps: [
           'Set the bar at mid-chest height. Rest it on your upper back, never on your neck.',
           'Lift it out and take two short steps back.',
@@ -1313,7 +1242,7 @@ export const EXERCISES: Exercise[] = [
         ],
         tips: ['Pull the bar down into your back to keep it still.', 'If you get stuck, lower it onto the safety bars.'],
       }),
-      v('Barbell front squat', A.squatFront, {
+      v('Barbell front squat', 'Barbell', A.squatFront, {
         steps: [
           'Rest the bar on the front of your shoulders, fingers under it and elbows high.',
           'Lift it out and take two short steps back.',
@@ -1322,7 +1251,7 @@ export const EXERCISES: Exercise[] = [
         ],
         tips: ['Use less weight than in a back squat.', 'Cross your arms over the bar if your wrists are stiff.'],
       }),
-      v('Smith machine', A.squatSmith, {
+      v('Smith machine', 'Smith machine', A.squatSmith, {
         steps: [
           'Set the stops just below your lowest point, and the bar across your upper back.',
           'Turn the bar to unlock it, feet under or slightly in front of it.',
@@ -1338,7 +1267,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Lunges',
     aka: ['Lunge', 'Split squat', 'Reverse lunge', 'Walking lunge'],
     sections: ['Legs'],
-    equipment: ['Bodyweight', 'Dumbbell'],
     muscles: ['Quads', 'Glutes', 'Hamstrings'],
     summary: 'Step into a split stance and lower your back knee toward the floor.',
     steps: [
@@ -1350,8 +1278,8 @@ export const EXERCISES: Exercise[] = [
     tips: ['Keep your feet hip width apart, as if on train tracks.', 'Keep your front knee in line with your toes.'],
     easier: 'Hold a wall, lower only halfway, or choose the split squat or reverse lunge, which many people with sore knees prefer.',
     variants: [
-      v('Forward', A.lungeForward),
-      v('Reverse', A.lungeReverse, {
+      v('Forward', 'Bodyweight', A.lungeForward),
+      v('Reverse', 'Bodyweight', A.lungeReverse, {
         steps: [
           'Stand tall with your feet hip width apart.',
           'Step one foot back and land on the ball of that foot.',
@@ -1359,7 +1287,7 @@ export const EXERCISES: Exercise[] = [
           'Push through your front foot to stand up, then switch legs.',
         ],
       }),
-      v('Split squat', A.splitSquat, {
+      v('Split squat', 'Bodyweight', A.splitSquat, {
         steps: [
           'Take a long split stance, back heel up, and keep both feet in place.',
           'Lower straight down until both knees are at about 90°.',
@@ -1368,7 +1296,7 @@ export const EXERCISES: Exercise[] = [
         ],
         tips: ['This is the easiest version to balance.', 'Move up and down like a lift, not forward.'],
       }),
-      v('Dumbbell', A.lungeDumbbell, {
+      v('Dumbbell', 'Dumbbell', A.lungeDumbbell, {
         steps: [
           'Hold dumbbells at your sides, feet hip width apart, and step one foot forward.',
           'Lower until both knees are at about 90°.',
@@ -1376,7 +1304,7 @@ export const EXERCISES: Exercise[] = [
           'Repeat on the other leg.',
         ],
       }),
-      v('Walking', A.lungeWalking, {
+      v('Walking', 'Bodyweight', A.lungeWalking, {
         steps: [
           'Clear a path, stand tall and step one foot forward.',
           'Lower until both knees are at about 90°.',
@@ -1391,9 +1319,8 @@ export const EXERCISES: Exercise[] = [
     name: 'Leg Press',
     aka: ['Sled press'],
     sections: ['Legs'],
-    equipment: ['Machine'],
     muscles: ['Quads', 'Glutes'],
-    summary: 'Push a weighted sled away with your legs from a supported seated position.',
+    summary: 'Push a weight away with your legs while your back is supported.',
     steps: [
       'Set the stops. Sit with your hips and back flat on the pads, feet shoulder width on the platform.',
       'Press the sled up a little, then turn the safety handles out.',
@@ -1404,16 +1331,15 @@ export const EXERCISES: Exercise[] = [
     tips: ['Keep your knees in line with your toes.', 'Feet higher works the glutes more; lower works the quads more.'],
     easier: 'Use a smaller range if your knees are sore.',
     safety: 'Never lock your knees hard, and always turn the safety handles back in before you get out.',
-    variants: [v('Machine', A.legPress)],
+    variants: [v('45° sled', 'Machine', A.legPress)],
   },
   {
     id: 'leg-curl',
     name: 'Leg Curl',
     aka: ['Hamstring curl', 'Seated leg curl', 'Lying leg curl', 'Standing leg curl'],
     sections: ['Legs'],
-    equipment: ['Machine'],
     muscles: ['Hamstrings'],
-    summary: 'Curl your heels down and back against a padded roller to isolate the hamstrings.',
+    summary: 'Bend your knees against resistance to isolate the hamstrings.',
     steps: [
       'Sit with the roller just above your heels and the thigh pad snug.',
       'Line your knees up with the machine pivot.',
@@ -1422,8 +1348,8 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Keep your hips still.', 'Stop the set if the back of your thigh cramps.'],
     variants: [
-      v('Seated', A.legCurl),
-      v('Lying', A.legCurlLying, {
+      v('Seated', 'Machine', A.legCurl),
+      v('Lying', 'Machine', A.legCurlLying, {
         steps: [
           'Lie face down with your kneecaps just past the edge of the pad and the roller above your heels.',
           'Press your hips into the bench and hold the handles.',
@@ -1431,7 +1357,7 @@ export const EXERCISES: Exercise[] = [
           'Lower slowly.',
         ],
       }),
-      v('Standing single-leg', A.legCurlStanding, {
+      v('Standing single-leg', 'Machine', A.legCurlStanding, {
         steps: [
           'Stand with your thigh against the pad and hold the frame.',
           'Set the roller just above your heel.',
@@ -1446,9 +1372,8 @@ export const EXERCISES: Exercise[] = [
     name: 'Leg Extension',
     aka: ['Knee extension', 'Quad extension'],
     sections: ['Legs'],
-    equipment: ['Machine'],
     muscles: ['Quads'],
-    summary: 'Straighten your knees against a roller pad to isolate the quads.',
+    summary: 'Straighten your knees against resistance to isolate the quads.',
     steps: [
       'Sit with the roller on your lower shins and knees in line with the pivot.',
       'Hold the side handles.',
@@ -1457,16 +1382,15 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Pause at the top and squeeze your quads.', 'Do not kick the weight up.'],
     easier: 'If the front of your knee hurts, go lighter and work only in the pain-free part of the range.',
-    variants: [v('Machine', A.legExtension)],
+    variants: [v('Machine', 'Machine', A.legExtension)],
   },
   {
     id: 'hip-adductors',
     name: 'Hip Adductors',
     aka: ['Adductor machine', 'Inner thigh machine'],
     sections: ['Legs'],
-    equipment: ['Machine'],
     muscles: ['Inner thighs (adductors)'],
-    summary: 'Squeeze your legs together against the pads to train the inner thighs.',
+    summary: 'Squeeze your legs together to train the inner thighs.',
     steps: [
       'Use the lever to set a comfortable starting width, not your widest.',
       'Sit with the pads inside your knees and your back on the pad.',
@@ -1474,31 +1398,29 @@ export const EXERCISES: Exercise[] = [
       'Return slowly to the start.',
     ],
     tips: ['Sit tall with your back against the pad.', 'Control the opening phase.'],
-    safety: 'Bring the pads in before you climb out.',
-    variants: [v('Machine', A.hipAdductor)],
+    safety: 'On the machine, bring the pads in before you climb out.',
+    variants: [v('Seated machine', 'Machine', A.hipAdductor)],
   },
   {
     id: 'hip-abductors',
     name: 'Hip Abductors',
     aka: ['Abductor machine', 'Outer thigh machine'],
     sections: ['Legs'],
-    equipment: ['Machine'],
     muscles: ['Outer hips (abductors)', 'Glutes'],
-    summary: 'Push your legs apart against the pads to train the outer hips and glutes.',
+    summary: 'Move your legs apart to train the outer hips and glutes.',
     steps: [
       'Sit with the pads on the outside of your knees, legs together.',
       'Push your legs out until your hips stop you, without rocking.',
       'Return slowly to the start.',
     ],
     tips: ['Lean slightly forward to hit more glutes.', 'Avoid bouncing at the end of the movement.'],
-    variants: [v('Machine', A.hipAbductor)],
+    variants: [v('Seated machine', 'Machine', A.hipAbductor)],
   },
   {
     id: 'calf-raises',
     name: 'Calf Raises',
     aka: ['Calve raises', 'Calf raise', 'Heel raise', 'Seated calf raise', 'Standing calf raise'],
     sections: ['Legs'],
-    equipment: ['Bodyweight', 'Machine', 'Dumbbell'],
     muscles: ['Calves'],
     summary: 'Rise up onto your toes and lower back down to build the calves.',
     steps: ['Stand tall with feet hip width apart.', 'Push up onto the balls of your feet as high as possible.', 'Pause, then lower your heels slowly.'],
@@ -1509,8 +1431,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Hold a wall. Stay on flat ground if the back of your heel is sore.',
     safety: 'Use a heavy, non-slip step and hold a rail.',
     variants: [
-      v('Bodyweight', A.calfRaise),
-      v('Standing machine', A.calfRaiseMachine, {
+      v('Bodyweight', 'Bodyweight', A.calfRaise),
+      v('Standing machine', 'Machine', A.calfRaiseMachine, {
         steps: [
           'Set the pads on your shoulders, clear of your neck, and the balls of your feet on the step.',
           'Stand tall with your knees straight but not locked.',
@@ -1518,7 +1440,7 @@ export const EXERCISES: Exercise[] = [
           'Pause, then lower your heels slowly below the step.',
         ],
       }),
-      v('Seated machine', A.calfRaiseSeated, {
+      v('Seated machine', 'Machine', A.calfRaiseSeated, {
         steps: [
           'Sit with the pad just above your knees and the balls of your feet on the step.',
           'Lift your heels a little, then release the lock.',
@@ -1526,7 +1448,7 @@ export const EXERCISES: Exercise[] = [
           'Turn the lock back in before you take your feet away.',
         ],
       }),
-      v('Single-leg dumbbell', A.calfRaiseSingle, {
+      v('Single-leg dumbbell', 'Dumbbell', A.calfRaiseSingle, {
         steps: [
           'Stand on a step on the ball of one foot. Hold a dumbbell in one hand and a support in the other.',
           'Rise as high as you can.',
@@ -1541,7 +1463,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Romanian Deadlift',
     aka: ['RDL'],
     sections: ['Legs', 'Back'],
-    equipment: ['Barbell', 'Dumbbell'],
     muscles: ['Hamstrings', 'Glutes', 'Lower back'],
     summary: 'Hinge at the hips with soft knees and lower the weight down your legs for a deep hamstring stretch.',
     steps: [
@@ -1553,16 +1474,15 @@ export const EXERCISES: Exercise[] = [
     tips: ['Your knees stay softly bent and do not travel forward.', 'Keep the weight touching your legs.'],
     easier: 'Do it without weight, or touch your hips to a wall behind you to learn the hinge.',
     safety: 'Stop where your back would start to round.',
-    variants: [v('Barbell', A.rdlBarbell), v('Dumbbells', A.rdlDumbbell)],
+    variants: [v('Barbell', 'Barbell', A.rdlBarbell), v('Dumbbells', 'Dumbbell', A.rdlDumbbell)],
   },
   {
     id: 'hip-thrust',
     name: 'Hip Thrust',
     aka: ['Barbell hip thrust', 'Glute thrust'],
     sections: ['Legs'],
-    equipment: ['Barbell'],
     muscles: ['Glutes', 'Hamstrings'],
-    summary: 'Rest your upper back on a bench and drive a barbell up with your hips. The top glute builder.',
+    summary: 'Rest your upper back on a bench and drive your hips up. The top glute builder.',
     steps: [
       'Sit on the floor with the bench edge just under your shoulder blades and a padded bar in the crease of your hips.',
       'Plant your feet so your shins are vertical at the top.',
@@ -1572,14 +1492,13 @@ export const EXERCISES: Exercise[] = [
     tips: ['Tuck your chin and keep your ribs down at the top.', 'Keep hold of the bar so it cannot roll.'],
     easier: 'Learn it without weight, or do glute bridges.',
     safety: 'Push the bench against a wall or rack so it cannot slide.',
-    variants: [v('Barbell', A.hipThrust)],
+    variants: [v('Barbell', 'Barbell', A.hipThrust)],
   },
   {
     id: 'glute-bridge',
     name: 'Glute Bridge',
     aka: ['Bridge', 'Hip bridge'],
     sections: ['Legs', 'Core'],
-    equipment: ['Bodyweight'],
     muscles: ['Glutes', 'Hamstrings', 'Core'],
     summary: 'Lie on your back and lift your hips off the floor. A simple, joint-friendly glute exercise.',
     steps: [
@@ -1590,14 +1509,13 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Squeeze your glutes, not your lower back.', 'If your hamstrings cramp, bring your heels closer.'],
     easier: 'Lift only halfway.',
-    variants: [v('Bodyweight', A.gluteBridge)],
+    variants: [v('Two legs', 'Bodyweight', A.gluteBridge)],
   },
   {
     id: 'bulgarian-split-squat',
     name: 'Bulgarian Split Squat',
     aka: ['BSS', 'Rear foot elevated split squat'],
     sections: ['Legs'],
-    equipment: ['Dumbbell'],
     muscles: ['Quads', 'Glutes', 'Adductors'],
     summary: 'A single-leg squat with your back foot up on a bench. Tough and very effective.',
     steps: [
@@ -1608,15 +1526,14 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Most of your weight stays on the front leg.', 'Lean forward slightly for more glutes; stay upright for more quads.'],
     easier: 'Do it without weights while holding a wall, or do a split squat with both feet on the floor.',
-    safety: 'If you lose balance, drop the dumbbells to your sides and step your back foot down.',
-    variants: [v('Dumbbells', A.bulgarianSplitSquat)],
+    safety: 'If you lose balance holding dumbbells, drop them to your sides and step your back foot down.',
+    variants: [v('Dumbbells', 'Dumbbell', A.bulgarianSplitSquat)],
   },
   {
     id: 'step-ups',
     name: 'Step-ups',
     aka: ['Box step up', 'Step up'],
     sections: ['Legs'],
-    equipment: ['Bodyweight', 'Dumbbell'],
     muscles: ['Quads', 'Glutes'],
     summary: 'Step up onto a box or bench, driving through the top leg.',
     steps: [
@@ -1629,8 +1546,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Start with a 10 to 20 cm step and hold a rail.',
     safety: 'Never jump down when you are tired.',
     variants: [
-      v('Bodyweight', A.stepUp),
-      v('Dumbbells', A.stepUpDumbbell, {
+      v('Bodyweight', 'Bodyweight', A.stepUp),
+      v('Dumbbells', 'Dumbbell', A.stepUpDumbbell, {
         steps: [
           'Hold dumbbells at your sides and stand facing a box that cannot slide.',
           'Place one whole foot on the box and lean slightly forward.',
@@ -1645,7 +1562,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Farmer’s Carry',
     aka: ['Farmers walk', 'Loaded carry'],
     sections: ['Legs', 'Core', 'Back'],
-    equipment: ['Dumbbell', 'Kettlebell'],
     muscles: ['Grip', 'Traps', 'Core', 'Glutes'],
     summary: 'Pick up two heavy weights and walk tall. Trains grip, trunk and legs together.',
     steps: [
@@ -1657,7 +1573,7 @@ export const EXERCISES: Exercise[] = [
     tips: ['Keep the weights still; do not let them swing.', 'Breathe normally as you walk.'],
     easier: 'Use lighter weights or shorter distances.',
     safety: 'Clear the path first, and put the weights down before your grip slips.',
-    variants: [v('Dumbbells', A.farmersCarry)],
+    variants: [v('Dumbbells', 'Dumbbell', A.farmersCarry)],
   },
 
   /* ------------------------------- Core ------------------------------- */
@@ -1666,9 +1582,8 @@ export const EXERCISES: Exercise[] = [
     name: 'Plank',
     aka: ['Forearm plank', 'Front plank'],
     sections: ['Core'],
-    equipment: ['Bodyweight'],
     muscles: ['Abs', 'Obliques', 'Glutes', 'Shoulders'],
-    summary: 'Hold a straight line from head to heels on your forearms. The core basic.',
+    summary: 'Hold a straight line from head to heels. The core basic.',
     steps: [
       'Rest on your forearms with elbows under your shoulders.',
       'Step your feet back so your body forms a straight line.',
@@ -1678,16 +1593,15 @@ export const EXERCISES: Exercise[] = [
     tips: ['Do not let your hips sag or pike up.', 'Several 20–30 s holds beat one shaky long hold.'],
     easier: 'Rest your knees on the floor or put your forearms on a bench.',
     safety: 'Stop when your hips drop or your lower back aches. Keep breathing.',
-    variants: [v('Forearm', A.plank)],
+    variants: [v('Forearms', 'Bodyweight', A.plank)],
   },
   {
     id: 'side-plank',
     name: 'Side Plank',
     aka: ['Lateral plank'],
     sections: ['Core'],
-    equipment: ['Bodyweight'],
     muscles: ['Obliques', 'Abs', 'Glute medius'],
-    summary: 'Balance on one forearm and the side of your feet to train the obliques.',
+    summary: 'Hold your body straight on one arm, side to the floor, to train the obliques.',
     steps: [
       'Lie on your side with your elbow under your shoulder.',
       'Stack your feet and lift your hips off the floor.',
@@ -1696,16 +1610,15 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Push the floor away so your shoulder does not sink.', 'Bend the bottom knee to make it easier.'],
     easier: 'Bend both knees and hold from your forearm and knees, or lean on a wall if your shoulder hurts.',
-    variants: [v('Forearm', A.sidePlank)],
+    variants: [v('Forearm', 'Bodyweight', A.sidePlank)],
   },
   {
     id: 'hanging-leg-raise',
     name: 'Hanging Leg Raise',
     aka: ['Leg raise', 'Hanging straight-leg raise', 'Hanging knee raise', 'Captain’s chair'],
     sections: ['Core'],
-    equipment: ['Bodyweight'],
     muscles: ['Hip flexors', 'Abs', 'Grip'],
-    summary: 'Hang from a bar and lift your straight legs up in front of you.',
+    summary: 'Lift your legs in front of you while your trunk stays still.',
     steps: [
       'Step up to a bar and hang with straight arms, shoulders gently pulled down.',
       'Brace so you do not swing.',
@@ -1716,8 +1629,8 @@ export const EXERCISES: Exercise[] = [
     easier: 'Do knee raises, or use a captain’s chair.',
     safety: 'Stop before your grip slips, and step down onto a box.',
     variants: [
-      v('Straight legs', A.hangingLegRaise),
-      v('Knee raise', A.hangingKneeRaise, {
+      v('Straight legs', 'Bodyweight', A.hangingLegRaise),
+      v('Knee raise', 'Bodyweight', A.hangingKneeRaise, {
         steps: [
           'Step up to a bar and hang with straight arms, shoulders gently pulled down.',
           'Brace so you do not swing.',
@@ -1732,9 +1645,8 @@ export const EXERCISES: Exercise[] = [
     name: 'Cable Crunch',
     aka: ['Kneeling cable crunch', 'Rope crunch'],
     sections: ['Core'],
-    equipment: ['Cable'],
     muscles: ['Abs'],
-    summary: 'Kneel under a high pulley and crunch down by curling your spine.',
+    summary: 'Curl your trunk down against a cable or band pulling from above.',
     steps: [
       'Kneel facing a high pulley, holding the rope beside your head.',
       'Keep your hips still.',
@@ -1746,16 +1658,15 @@ export const EXERCISES: Exercise[] = [
       'Keep the rope beside your head; do not pull with your arms.',
     ],
     easier: 'Start light, or do floor crunches or dead bugs if bending makes your back pain worse.',
-    variants: [v('Rope', A.cableCrunch)],
+    variants: [v('Kneeling cable', 'Cable', A.cableCrunch)],
   },
   {
     id: 'russian-twist',
     name: 'Russian Twist',
     aka: ['Seated twist', 'Oblique twist'],
     sections: ['Core'],
-    equipment: ['Plate', 'Bodyweight'],
     muscles: ['Obliques', 'Abs'],
-    summary: 'Sit leaning back and rotate a weight from side to side.',
+    summary: 'Turn your trunk from side to side with control.',
     steps: [
       'Sit with knees bent, heels down, and lean back about 40° with a long back.',
       'Hold a plate in front of your chest.',
@@ -1764,14 +1675,13 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Turn your shoulders, not just your arms.', 'Keep your knees still.'],
     easier: 'Keep your heels down, use no weight and turn less. If twisting hurts your back, do side planks.',
-    variants: [v('Plate', A.russianTwist)],
+    variants: [v('Plate', 'Plate', A.russianTwist)],
   },
   {
     id: 'dead-bug',
     name: 'Dead Bug',
     aka: ['Deadbug'],
     sections: ['Core'],
-    equipment: ['Bodyweight'],
     muscles: ['Deep abs', 'Core'],
     summary: 'Lie on your back and slowly extend opposite arm and leg while keeping your lower back flat.',
     steps: [
@@ -1782,14 +1692,13 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Go slow; your lower back must stay down.', 'Breathe out as you extend.'],
     easier: 'Move only your legs, or tap one heel to the floor with the knee bent.',
-    variants: [v('Bodyweight', A.deadBug)],
+    variants: [v('Arm and leg', 'Bodyweight', A.deadBug)],
   },
   {
     id: 'bird-dog',
     name: 'Bird Dog',
     aka: ['Birddog', 'Quadruped arm and leg raise'],
     sections: ['Core', 'Back'],
-    equipment: ['Bodyweight'],
     muscles: ['Core', 'Lower back', 'Glutes', 'Shoulders'],
     summary: 'On hands and knees, reach one arm and the opposite leg out while your trunk stays still.',
     steps: [
@@ -1800,14 +1709,13 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Imagine a glass of water on your lower back.', 'Reach long rather than high.'],
     easier: 'Move only the leg, or only the arm.',
-    variants: [v('Bodyweight', A.birdDog)],
+    variants: [v('Arm and leg', 'Bodyweight', A.birdDog)],
   },
   {
     id: 'crunch',
     name: 'Crunch',
     aka: ['Ab crunch', 'Floor crunch', 'Curl-up'],
     sections: ['Core'],
-    equipment: ['Bodyweight'],
     muscles: ['Abs'],
     summary: 'Lie on your back and curl your shoulders off the floor. A small movement, not a full sit-up.',
     steps: [
@@ -1818,16 +1726,15 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Keep a fist-sized gap between your chin and chest.', 'Move slowly and pause at the top.'],
     easier: 'Lift only your head and the tops of your shoulders, or do dead bugs.',
-    variants: [v('Bodyweight', A.crunch)],
+    variants: [v('Floor', 'Bodyweight', A.crunch)],
   },
   {
     id: 'pallof-press',
     name: 'Pallof Press',
     aka: ['Anti-rotation press', 'Cable core press'],
     sections: ['Core'],
-    equipment: ['Cable'],
     muscles: ['Obliques', 'Abs', 'Glutes'],
-    summary: 'Press a cable straight out from your chest while it tries to turn you. Trains your trunk to resist twisting.',
+    summary: 'Press a cable or band straight out from your chest while it tries to turn you. Trains your trunk to resist twisting.',
     steps: [
       'Set the pulley at chest height, stand side-on and hold the handle at your chest with both hands.',
       'Step away until the cable is tight, feet shoulder width and knees soft.',
@@ -1836,16 +1743,15 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Keep your hips and shoulders square to the front.', 'Stand further away or press more slowly to make it harder.'],
     easier: 'Use a light band and a wider stance.',
-    variants: [v('Cable', A.pallofPress)],
+    variants: [v('Standing cable', 'Cable', A.pallofPress)],
   },
   {
     id: 'ab-wheel',
     name: 'Ab Wheel Rollout',
     aka: ['Ab roller', 'Rollout'],
     sections: ['Core'],
-    equipment: ['Bodyweight'],
     muscles: ['Abs', 'Lats', 'Shoulders'],
-    summary: 'Roll a wheel out in front of you from your knees and pull it back with your abs.',
+    summary: 'Reach your arms out in front of you with a straight body and pull back with your abs.',
     steps: [
       'Kneel holding the ab wheel under your shoulders.',
       'Brace your abs and roll the wheel forward.',
@@ -1855,7 +1761,7 @@ export const EXERCISES: Exercise[] = [
     tips: ['Keep your arms almost straight and your hips tucked under.', 'Let your hips travel forward with the wheel.'],
     easier: 'Hold a 45-second plank first, then do short rolls toward a wall.',
     safety: 'Kneel on a mat and stop before your lower back sags or aches.',
-    variants: [v('Ab wheel', A.abWheel)],
+    variants: [v('Kneeling wheel', 'Bodyweight', A.abWheel)],
   },
 
   /* ------------------------------- Cardio ------------------------------- */
@@ -1864,7 +1770,6 @@ export const EXERCISES: Exercise[] = [
     name: 'Treadmill',
     aka: ['Running', 'Jogging', 'Run', 'Walk'],
     sections: ['Cardio'],
-    equipment: ['Cardio', 'Machine'],
     muscles: ['Legs', 'Calves', 'Glutes', 'Heart and lungs'],
     summary: 'Walk, jog or run on a moving belt at a pace and incline you control.',
     steps: [
@@ -1879,14 +1784,13 @@ export const EXERCISES: Exercise[] = [
     ],
     easier: 'Walk, or alternate 1 minute of jogging with 2 minutes of walking.',
     safety: 'Never step on or off a belt moving at speed.',
-    variants: [v('Running', A.treadmill)],
+    variants: [v('Running', ['Cardio', 'Machine'], A.treadmill)],
   },
   {
     id: 'exercise-bike',
     name: 'Exercise Bike',
     aka: ['Stationary bike', 'Spin bike', 'Cycling', 'Bike'],
     sections: ['Cardio'],
-    equipment: ['Cardio', 'Machine'],
     muscles: ['Quads', 'Glutes', 'Calves', 'Heart and lungs'],
     summary: 'Low-impact cardio pedalling against adjustable resistance.',
     steps: [
@@ -1897,14 +1801,13 @@ export const EXERCISES: Exercise[] = [
     ],
     tips: ['Keep your hips still on the seat.', 'Start at 60 to 80 pedal turns a minute and build up to 80 to 100.'],
     safety: 'Slow the pedals fully before you get off, especially on a spin bike.',
-    variants: [v('Upright bike', A.bike)],
+    variants: [v('Upright bike', ['Cardio', 'Machine'], A.bike)],
   },
   {
     id: 'jump-rope',
     name: 'Jump Rope',
     aka: ['Skipping', 'Skipping rope'],
     sections: ['Cardio'],
-    equipment: ['Cardio', 'Bodyweight'],
     muscles: ['Calves', 'Shoulders', 'Heart and lungs'],
     summary: 'Skip a rope with small, quick hops for fast, portable cardio.',
     steps: [
@@ -1916,16 +1819,15 @@ export const EXERCISES: Exercise[] = [
     tips: ['Small jumps of 2–3 cm are enough.', 'Start with 30 s on and 30 s off.'],
     easier: 'Step from foot to foot, or practise the hops without a rope.',
     safety: 'Wear cushioned shoes and keep one metre clear all round and above. Stop if your shins or Achilles hurt.',
-    variants: [v('Rope', A.jumpRope)],
+    variants: [v('Rope', 'Cardio', A.jumpRope)],
   },
   {
     id: 'burpees',
     name: 'Burpees',
     aka: ['Burpee'],
     sections: ['Cardio', 'Chest', 'Core'],
-    equipment: ['Bodyweight', 'Cardio'],
     muscles: ['Full body', 'Chest', 'Quads', 'Heart and lungs'],
-    summary: 'Squat, jump back to a plank, do a push-up, jump in and leap up. Hard full-body conditioning.',
+    summary: 'Squat, go back to a plank, come back in and stand or jump up. Hard full-body conditioning.',
     steps: [
       'From standing, squat down and put your hands on the floor.',
       'Jump your feet back into a plank and do a push-up.',
@@ -1935,9 +1837,33 @@ export const EXERCISES: Exercise[] = [
     tips: ['Land softly with bent knees.', 'Keep a steady pace you can hold.'],
     easier: 'Step back instead of jumping, and skip the push-up and the jump.',
     safety: 'Stop the set when your hips sag or your landings get loud, and sit down if you feel dizzy.',
-    variants: [v('Bodyweight', A.burpee)],
+    variants: [v('With push-up', ['Bodyweight', 'Cardio'], A.burpee)],
   },
 ];
+
+/** Bent knees come first for bench dips: it is the version to learn on */
+const FIRST: Record<string, Variant[]> = {
+  'bench-dips': [
+    v('Bent knees', 'Bodyweight', A.benchDipsBent, {
+      steps: [
+        'Sit on the edge of a steady bench with your hands beside your hips, fingers forward.',
+        'Walk your feet out with your knees bent and slide your hips just off the bench.',
+        'Bend your elbows straight back until they are at about 90 degrees.',
+        'Push back up to straight arms.',
+      ],
+      tips: ['Stop early if the front of your shoulder pulls.', 'Keep your back close to the bench.'],
+    }),
+  ],
+};
+
+export const EXERCISES: Exercise[] = MAIN.map((e) => {
+  const variants = [...(FIRST[e.id] ?? []), ...e.variants, ...(MORE_UPPER[e.id] ?? []), ...(MORE_LOWER[e.id] ?? [])];
+  return { ...e, variants, equipment: EQUIPMENT.filter((x) => variants.some((y) => y.equipment.includes(x))) };
+});
+
+/** The version to show first: one that uses the chosen equipment, else the main one */
+export const versionFor = (e: Exercise, chosen: Equipment[]) =>
+  Math.max(0, chosen.length ? e.variants.findIndex((x) => x.equipment.some((y) => chosen.includes(y))) : 0);
 
 export function searchText(e: Exercise) {
   return [e.name, ...e.aka, ...e.variants.map((x) => x.label), ...e.sections, ...e.equipment, ...e.muscles].join(' ').toLowerCase();
